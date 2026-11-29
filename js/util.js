@@ -133,6 +133,18 @@
   };
   G.SURNAMES = SURNAMES;
 
+  // 阿拉伯数字转中文数字（用于学校名等）
+  G.cnNum = function (n) {
+    const d = "零一二三四五六七八九";
+    n = Math.floor(n);
+    if (n <= 0) return "零";
+    if (n < 10) return d[n];
+    if (n === 10) return "十";
+    if (n < 20) return "十" + (n % 10 ? d[n % 10] : "");
+    if (n < 100) return d[Math.floor(n / 10)] + "十" + (n % 10 ? d[n % 10] : "");
+    return String(n);
+  };
+
   // ---- 格式化 ----
   G.fmtMoney = function (v) {
     if (Math.abs(v) >= 1e8) return (v / 1e8).toFixed(2) + "亿";

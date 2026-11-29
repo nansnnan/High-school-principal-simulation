@@ -446,11 +446,21 @@
     }, 150);
     // 页面数据刷新（仅总览与地图之外的安全刷新）
     if (G._pageTimer) clearInterval(G._pageTimer);
+    const viewEl = document.getElementById("view");
+    if (viewEl && !viewEl._scrollBound) {
+      viewEl._scrollBound = true;
+      viewEl.addEventListener("scroll", () => {
+        G._scrolling = true;
+        clearTimeout(G._scrollTimer);
+        G._scrollTimer = setTimeout(() => { G._scrolling = false; }, 900);
+      }, { passive: true });
+    }
     G._pageTimer = setInterval(() => {
       if (!G.game) return;
       if (G._evtOpen || G._modalStack.length) return;
+      if (G._scrolling) return;
       if (G.page === "dashboard") G.refreshView();
-    }, 1600);
+    }, 2600);
     // 自动存档
     if (G._saveTimer) clearInterval(G._saveTimer);
     G._saveTimer = setInterval(() => {

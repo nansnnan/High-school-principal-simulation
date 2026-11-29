@@ -319,6 +319,42 @@
     if (g.announcements.length > 20) g.announcements.length = 20;
   };
 
+  // ---------- 研学 ----------
+  G.tourCostPerStudent = function (scope) {
+    return scope === "county" ? 0.003 : scope === "city" ? 0.012 : scope === "prov" ? 0.035 : 0.008; // 万元/人
+  };
+  G.tourPlan = function () {
+    const g = G.game;
+    const st = g.policies.studyTour || {};
+    const active = g.students.filter((s) => s.status === "在读").length;
+    const per = G.tourCostPerStudent(st.scope);
+    return { students: active, per, total: active * per };
+  };
+  G.holdStudyTour = function (day) {
+    const g = G.game;
+    const st = g.policies.studyTour;
+    if (!st || !st.enabled) return;
+    const plan = G.tourPlan();
+    if (plan.students < 1) return;
+    if (g.money < plan.total) {
+      G.addLog("研学活动因经费不足取消", "warn");
+      return;
+    }
+    g.money -= plan.total;
+    const scopeName = st.scope === "county" ? "本县" : st.scope === "city" ? "地级市" : "本省";
+    for (const s of g.students) {
+      if (s.status !== "在读") continue;
+      s.psych = G.clamp(s.psych + 6, 0, 100);
+      s.health = G.clamp(s.health + 2, 0, 100);
+      s.stress = G.clamp(s.stress - 8, 0, 100);
+    }
+    g._tourDay = day;
+    G.addLog(`${scopeName}研学活动举行，共 ${plan.students} 人参加，花费 ${plan.total.toFixed(2)} 万元`, "success");
+    g.announcements = g.announcements || [];
+    g.announcements.unshift({ day, t: "研学活动", c: `组织学生前往${scopeName}开展研学，共 ${plan.students} 人参加。` });
+    if (g.announcements.length > 20) g.announcements.length = 20;
+  };
+
   // ---------- 每日校园事件 ----------
   G.campusDaily = function (day) {
     const g = G.game;
@@ -332,6 +368,9 @@
     if ((t.m === 2 && t.d === 1) || (t.m === 9 && t.d === 1)) {
       G.addLog("新学期开始，可以前往「活动」招聘广播站人员", "info");
     }
+    // 研学
+    const st = g.policies.studyTour;
+    if (st && st.enabled && t.m === st.sm && t.d === st.sd) G.holdStudyTour(day);
     // 艺术节
     const af = g.policies.artFestival;
     if (af && af.enabled && t.m === af.sm && t.d === af.sd) G.holdArtFestival(day);

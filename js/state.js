@@ -3,7 +3,7 @@
   const G = window.G;
   const SAVE_KEY = "principal_sim_save_v1";
   G.SAVE_KEY = SAVE_KEY;
-  G.VERSION = "1.0.4";
+  G.VERSION = "1.0.5";
 
   G.newGame = function (opts) {
     // opts: {province, city, county, provCode, cityCode, countyCode, name, usePrefix}
@@ -99,9 +99,16 @@
       activities: [],
       classTimetables: {},
       artFestival: { enabled: true, sm: 5, sd: 20, sh: 8, live: false, host: null, items: [] },
+      studyTour: { enabled: true, sm: 6, sd: 10, sh: 8, hours: 8, scope: "city" },
       sportsMeet: { enabled: true, sm: 10, sd: 15, sh: 8, days: 2, events: ["m100", "m200", "m400", "m800", "m1500", "relay", "hurdle", "longjump", "triplejump", "highjump", "shotput", "javelin", "discus", "medicine"], signups: null, results: null, awardedYear: null },
       weeklyQuota: { 语文: 6, 数学: 6, 英语: 6, 物理: 4, 化学: 4, 生物: 3, 政治: 3, 历史: 3, 地理: 3, 体育: 2, 自习: 5 },
+      weeklyQuotaGrades: {
+        1: { 语文: 6, 数学: 6, 英语: 6, 物理: 4, 化学: 4, 生物: 3, 政治: 3, 历史: 3, 地理: 3, 体育: 2, 自习: 5 },
+        2: { 语文: 6, 数学: 6, 英语: 6, 物理: 4, 化学: 4, 生物: 3, 政治: 3, 历史: 3, 地理: 3, 体育: 2, 自习: 5 },
+        3: { 语文: 6, 数学: 6, 英语: 6, 物理: 4, 化学: 4, 生物: 3, 政治: 3, 历史: 3, 地理: 3, 体育: 2, 自习: 5 },
+      },
       classesPerDay: 9,
+      classesPerDayGrades: { 1: 9, 2: 9, 3: 9 },
       jointExam: { enabled: false, month: 3, day: 20, difficulty: 1.0 },
       boarding: "mixed",
       boardingSchedule: [
@@ -173,6 +180,15 @@
       if (!g.policies.weekSchedule) g.policies.weekSchedule = { type: "weekly_double" };
       if (!g.policies.monthlyLeave) g.policies.monthlyLeave = { enabled: false, md: 28, mh: 16, days: 2, hours: 0 };
       if (!g.policies.artFestival) g.policies.artFestival = { enabled: true, sm: 5, sd: 20, sh: 8, live: false, host: null, items: [] };
+      if (!g.policies.studyTour) g.policies.studyTour = { enabled: true, sm: 6, sd: 10, sh: 8, hours: 8, scope: "city" };
+      if (!g.policies.weeklyQuotaGrades) {
+        g.policies.weeklyQuotaGrades = {};
+        for (const gr of [1, 2, 3]) g.policies.weeklyQuotaGrades[gr] = G.deepCopy(g.policies.weeklyQuota || {});
+      }
+      if (!g.policies.classesPerDayGrades) {
+        const dflt = g.policies.classesPerDay || 9;
+        g.policies.classesPerDayGrades = { 1: dflt, 2: dflt, 3: dflt };
+      }
       if (!g.policies.sportsMeet) g.policies.sportsMeet = { enabled: true, sm: 10, sd: 15, sh: 8, days: 2, events: [], signups: null, results: null, awardedYear: null };
       if (!g.radio) g.radio = { staff: [], playlist: [], lastHire: null };
       if (!g.sportsRecords) g.sportsRecords = {};

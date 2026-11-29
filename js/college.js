@@ -47,7 +47,7 @@
     for (let i = 0; i < n; i++) {
       let suffix = nameSuffixOrder[i % nameSuffixOrder.length];
       let nm = prefix + suffix;
-      if (used.has(nm)) nm = prefix + (i + 1) + "中";
+      if (used.has(nm)) nm = prefix + G.cnNum(i + 1) + "中";
       used.add(nm);
       const rep = G.clamp(28 + rnd() * 34 + (i === 0 ? 6 : 0), 18, 78);
       out.push({

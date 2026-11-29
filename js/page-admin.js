@@ -197,42 +197,61 @@
     },
     tab_timetable() {
       const g = G.game;
-      const classes = Array.from(new Set(g.students.filter(s => s.status !== "毕业" && s.cls).map(s => s.cls))).sort();
-      if (G._ttTarget !== "all" && !classes.includes(+G._ttTarget)) G._ttTarget = "all";
+      const p = g.policies;
+      const grade = G._quotaGrade || 1;
+      const quotaMap = p.weeklyQuotaGrades || {};
+      const quota = quotaMap[grade] || p.weeklyQuota || {};
+      const perDayMap = p.classesPerDayGrades || {};
+      const totalQ = Object.values(quota).reduce((a, b) => a + (+b || 0), 0);
+      const perDay = perDayMap[grade] || p.classesPerDay || Math.max(1, Math.ceil(totalQ / 5));
+      const allClasses = Array.from(new Set(g.students.filter(s => s.status !== "毕业" && s.cls).map(s => s.cls))).sort((a, b) => a - b);
+      const gradeClasses = allClasses.filter(c => Math.floor(c / 100) === grade);
+      if (G._ttTarget !== "all" && !allClasses.includes(+G._ttTarget)) G._ttTarget = "all";
       const tt = ttOf(G._ttTarget);
       const days = ["周一", "周二", "周三", "周四", "周五"];
       const len = tt.week[0].length;
       const cell = (dayArr, di, ci) => `<select data-change="ttCell" data-d="${di}" data-c="${ci}" style="min-width:64px">
-        ${TT_SUBJECTS.map(s => `<option value="${s}" ${dayArr[ci] === s ? "selected" : ""}>${s}</option>`).join("")}
+        ${TT_SUBJECTS.map(x => `<option value="${x}" ${dayArr[ci] === x ? "selected" : ""}>${x}</option>`).join("")}
       </select>`;
-      const quota = g.policies.weeklyQuota || {};
-      const totalQ = Object.values(quota).reduce((a, b) => a + (+b || 0), 0);
-      const perDay = g.policies.classesPerDay || Math.max(1, Math.ceil(totalQ / 5));
+      const classCards = allClasses.map(cls => {
+        const t = p.classTimetables[cls] || p.timetable;
+        const cl = t.week[0].length;
+        return `<details style="margin-bottom:8px;border:1px solid var(--line);border-radius:8px;padding:6px 10px">
+          <summary style="cursor:pointer"><b>${cls} 班</b> <span class="mini">高${["一", "二", "三"][Math.floor(cls / 100) - 1] || ""} · 每天 ${cl} 节</span></summary>
+          <div class="tbl-wrap" style="margin-top:6px"><table class="tbl">
+            <thead><tr><th>星期</th>${Array.from({ length: cl }, (_, i) => `<th>第${G.cnNum(i + 1)}节</th>`).join("")}</tr></thead>
+            <tbody>${t.week.map((arr, di) => `<tr><td><b>${days[di]}</b></td>${arr.map(v => `<td class="mini">${v}</td>`).join("")}</tr>`).join("")}</tbody>
+          </table></div>
+        </details>`;
+      }).join("");
       return `<div class="card">
         <h2>每周课时要求 <span class="r">每周共 ${totalQ} 节 · 每天 ${perDay} 节</span></h2>
-        <div class="hint" style="margin-bottom:8px">填写每科每周至少的节数，点击生成后系统会把课程随机分布到周一至周五，未要求的格子以自习填充。生成结果仍可手动修改。</div>
+        <div class="map-tabs" style="margin-bottom:10px">
+          ${[1, 2, 3].map(gr => `<button class="${grade === gr ? "active" : ""}" data-act="quotaGrade" data-g="${gr}">高${["一", "二", "三"][gr - 1]}</button>`).join("")}
+        </div>
+        <div class="hint" style="margin-bottom:8px">分别设置高一、高二、高三每周各科的最少节数。点击生成后，系统会按该年级的课时要求随机排课并应用到该年级所有班级。</div>
         <div class="grid g4">
           ${Object.keys(quota).map(k => `<label class="fld"><span>${k}</span><input type="number" min="0" max="30" value="${quota[k]}" data-change="quotaChange" data-k="${k}"></label>`).join("")}
         </div>
         <div class="row" style="margin-top:10px">
           <label class="fld"><span>每天节数</span><input type="number" min="1" max="16" value="${perDay}" data-change="perDayChange"></label>
-          <button class="btn" data-act="genTimetable">按课时要求随机生成课表</button>
-          <span class="hint">生成对象：${G._ttTarget === "all" ? "全校统一课表" : G._ttTarget + " 班"}</span>
+          <button class="btn" data-act="genTimetable">为高${["一", "二", "三"][grade - 1]}生成课表</button>
+          <span class="hint">将应用到该年级 ${gradeClasses.length} 个班级</span>
         </div>
       </div>
       <div class="card">
-        <h2>课程表 <span class="r">每天 ${len} 节</span></h2>
+        <h2>课表编辑 <span class="r">每天 ${len} 节</span></h2>
         <div class="row" style="margin-bottom:10px">
           <label class="fld"><span>编辑对象</span>
             <select data-change="ttTarget">
-              <option value="all" ${G._ttTarget === "all" ? "selected" : ""}>全校统一</option>
-              ${classes.map(c => `<option value="${c}" ${+G._ttTarget === c ? "selected" : ""}>${c} 班（高${["一","二","三"][Math.floor(c/100)-1] || ""}）</option>`).join("")}
+              <option value="all" ${G._ttTarget === "all" ? "selected" : ""}>全校统一课表</option>
+              ${allClasses.map(c => `<option value="${c}" ${+G._ttTarget === c ? "selected" : ""}>${c} 班</option>`).join("")}
             </select>
           </label>
-          <div class="hint" style="max-width:420px">可分别为每个班级设置课程表；新班级默认继承全校课表。课程数量可自由增减。</div>
+          <span class="hint">可逐个班级微调，手动修改不受课时要求约束。</span>
         </div>
         <div class="tbl-wrap"><table class="tbl">
-          <thead><tr><th>星期</th>${Array.from({ length: len }, (_, i) => `<th>第${i + 1}节</th>`).join("")}</tr></thead>
+          <thead><tr><th>星期</th>${Array.from({ length: len }, (_, i) => `<th>第${G.cnNum(i + 1)}节</th>`).join("")}</tr></thead>
           <tbody>
             ${days.map((d, di) => `<tr><td><b>${d}</b></td>${tt.week[di].map((_, ci) => `<td>${cell(tt.week[di], di, ci)}</td>`).join("")}</tr>`).join("")}
             <tr><td><b>周六</b></td>${tt.saturday.map((_, ci) => `<td>${cell(tt.saturday, 5, ci)}</td>`).join("")}</tr>
@@ -244,6 +263,11 @@
           <button class="btn ghost sm" data-act="ttDelCol">减少一节课</button>
           ${G._ttTarget !== "all" ? `<button class="btn ghost sm" data-act="ttReset">恢复为全校课表</button>` : ""}
         </div>
+      </div>
+      <div class="card">
+        <h2>各班课表 <span class="r">共 ${allClasses.length} 个班</span></h2>
+        <div class="hint" style="margin-bottom:8px">点击班级名称展开查看该班的具体课程表。</div>
+        ${classCards || `<div class="empty">还没有班级，招生分班后可查看各班课表</div>`}
       </div>`;
     },
     tab_exams() {
@@ -292,6 +316,14 @@
       </div>`;
     },
     tab_holidays() {
+      const endFields = (c) => {
+        const startDay = G.dayFromDate(2001, c.sm || 1, c.sd || 1);
+        const startAbs = startDay * 1440 + (c.sh || 0) * 60;
+        const dur = (c.days || 0) * 1440 + (c.hours || 0) * 60;
+        const endAbs = startAbs + dur;
+        const dd = new Date(Date.UTC(2000, 6, 1) + Math.floor(endAbs / 1440) * 86400000);
+        return { m: dd.getUTCMonth() + 1, d: dd.getUTCDate(), h: Math.floor((endAbs % 1440) / 60) };
+      };
       const g = G.game;
       const p = g.policies;
       const weekType = (p.weekSchedule && p.weekSchedule.type) || "weekly_double";
@@ -299,28 +331,42 @@
       const rows = G.HOLIDAY_TEMPLATES.map(tpl => {
         const c = p.holidays[tpl.key] || {};
         const lunar = tpl.type === "lunar";
+        const e = endFields(c);
         return `<tr>
           <td><b>${tpl.name}</b>${tpl.type === "range" ? ` <span class="mini">${tpl.note}</span>` : ""}</td>
           <td><input type="checkbox" ${c.enabled ? "checked" : ""} data-change="holToggle" data-k="${tpl.key}"></td>
-          <td>${lunar && c.auto ? `<span class="pill purple">农历自动</span>` : `
-            <input type="number" min="1" max="12" value="${c.sm || 1}" data-change="holField" data-k="${tpl.key}" data-f="sm" style="width:52px"> 月
-            <input type="number" min="1" max="31" value="${c.sd || 1}" data-change="holField" data-k="${tpl.key}" data-f="sd" style="width:52px"> 日
-            <input type="number" min="0" max="23" value="${c.sh || 0}" data-change="holField" data-k="${tpl.key}" data-f="sh" style="width:52px"> 时`}</td>
+          <td>${lunar && c.auto ? `<span class="pill purple">农历自动</span><div class="mini">结束：${e.m}月${e.d}日 ${e.h}时</div>` : `
+            <div class="row" style="gap:4px">开始
+              <input type="number" min="1" max="12" value="${c.sm || 1}" data-change="holField" data-k="${tpl.key}" data-f="sm" style="width:48px"> 月
+              <input type="number" min="1" max="31" value="${c.sd || 1}" data-change="holField" data-k="${tpl.key}" data-f="sd" style="width:48px"> 日
+              <input type="number" min="0" max="23" value="${c.sh || 0}" data-change="holField" data-k="${tpl.key}" data-f="sh" style="width:48px"> 时</div>
+            <div class="row" style="gap:4px;margin-top:4px">结束
+              <input type="number" min="1" max="12" value="${e.m}" data-change="holEndField" data-k="${tpl.key}" data-f="em" style="width:48px"> 月
+              <input type="number" min="1" max="31" value="${e.d}" data-change="holEndField" data-k="${tpl.key}" data-f="ed" style="width:48px"> 日
+              <input type="number" min="0" max="23" value="${e.h}" data-change="holEndField" data-k="${tpl.key}" data-f="eh" style="width:48px"> 时</div>`}</td>
           <td><input type="number" min="0" max="60" value="${c.days || 0}" data-change="holField" data-k="${tpl.key}" data-f="days" style="width:56px"> 天
               <input type="number" min="0" max="23" value="${c.hours || 0}" data-change="holField" data-k="${tpl.key}" data-f="hours" style="width:52px"> 时</td>
           <td>${lunar ? `<label class="checkline"><input type="checkbox" ${c.auto ? "checked" : ""} data-change="holAuto" data-k="${tpl.key}"> 按农历</label>` : ""}</td>
         </tr>`;
       }).join("");
-      const customs = (p.customHolidays || []).map(c => `<tr>
+      const customs = (p.customHolidays || []).map(c => {
+        const e = endFields(c);
+        return `<tr>
         <td><input type="text" value="${G.esc(c.name)}" data-change="customField" data-id="${c.id}" data-f="name" style="width:120px"></td>
         <td><input type="checkbox" ${c.enabled ? "checked" : ""} data-change="customField" data-id="${c.id}" data-f="enabled"></td>
-        <td><input type="number" min="1" max="12" value="${c.sm}" data-change="customField" data-id="${c.id}" data-f="sm" style="width:52px"> 月
-            <input type="number" min="1" max="31" value="${c.sd}" data-change="customField" data-id="${c.id}" data-f="sd" style="width:52px"> 日
-            <input type="number" min="0" max="23" value="${c.sh || 0}" data-change="customField" data-id="${c.id}" data-f="sh" style="width:52px"> 时</td>
+        <td><div class="row" style="gap:4px">开始
+            <input type="number" min="1" max="12" value="${c.sm}" data-change="customField" data-id="${c.id}" data-f="sm" style="width:48px"> 月
+            <input type="number" min="1" max="31" value="${c.sd}" data-change="customField" data-id="${c.id}" data-f="sd" style="width:48px"> 日
+            <input type="number" min="0" max="23" value="${c.sh || 0}" data-change="customField" data-id="${c.id}" data-f="sh" style="width:48px"> 时</div>
+          <div class="row" style="gap:4px;margin-top:4px">结束
+            <input type="number" min="1" max="12" value="${e.m}" data-change="customEndField" data-id="${c.id}" data-f="em" style="width:48px"> 月
+            <input type="number" min="1" max="31" value="${e.d}" data-change="customEndField" data-id="${c.id}" data-f="ed" style="width:48px"> 日
+            <input type="number" min="0" max="23" value="${e.h}" data-change="customEndField" data-id="${c.id}" data-f="eh" style="width:48px"> 时</div></td>
         <td><input type="number" min="0" max="60" value="${c.days || 0}" data-change="customField" data-id="${c.id}" data-f="days" style="width:56px"> 天
             <input type="number" min="0" max="23" value="${c.hours || 0}" data-change="customField" data-id="${c.id}" data-f="hours" style="width:52px"> 时</td>
         <td><button class="btn sm red" data-act="customDel" data-id="${c.id}">删除</button></td>
-      </tr>`).join("");
+      </tr>`;
+      }).join("");
       return `<div class="card">
         <h2>周休制度</h2>
         <div class="row">
@@ -351,7 +397,7 @@
       <div class="card">
         <h2>法定节假日 <span class="r">可自由调整起止时间</span></h2>
         <div class="tbl-wrap"><table class="tbl">
-          <thead><tr><th>假期</th><th>启用</th><th>开始时间</th><th>持续时长</th><th>农历</th></tr></thead>
+          <thead><tr><th>假期</th><th>启用</th><th>起止时间</th><th>持续时长</th><th>农历</th></tr></thead>
           <tbody>${rows}</tbody>
         </table></div>
       </div>
@@ -359,7 +405,7 @@
       <div class="card">
         <h2>自定义假期 <span class="r">${(p.customHolidays || []).length} 个</span></h2>
         <div class="tbl-wrap"><table class="tbl">
-          <thead><tr><th>名称</th><th>启用</th><th>开始时间</th><th>持续时长</th><th></th></tr></thead>
+          <thead><tr><th>名称</th><th>启用</th><th>起止时间</th><th>持续时长</th><th></th></tr></thead>
           <tbody>${customs || `<tr><td colspan="5" class="empty">还没有自定义假期</td></tr>`}</tbody>
         </table></div>
         <div class="btn-row" style="margin-top:10px"><button class="btn ghost sm" data-act="customAdd">添加自定义假期</button></div>
@@ -418,34 +464,30 @@
 
   // 课表
   G.actions.quotaChange = function (el) {
-    G.game.policies.weeklyQuota[el.dataset.k] = G.clamp(+el.value || 0, 0, 30);
+    const p = G.game.policies;
+    const grade = G._quotaGrade || 1;
+    if (!p.weeklyQuotaGrades) p.weeklyQuotaGrades = {};
+    if (!p.weeklyQuotaGrades[grade]) p.weeklyQuotaGrades[grade] = G.deepCopy(p.weeklyQuota || {});
+    p.weeklyQuotaGrades[grade][el.dataset.k] = G.clamp(+el.value || 0, 0, 30);
   };
   G.actions.perDayChange = function (el) {
-    G.game.policies.classesPerDay = G.clamp(+el.value || 1, 1, 16);
+    const p = G.game.policies;
+    const grade = G._quotaGrade || 1;
+    if (!p.classesPerDayGrades) p.classesPerDayGrades = {};
+    p.classesPerDayGrades[grade] = G.clamp(+el.value || 1, 1, 16);
     G.refreshView();
   };
-  G.actions.genTimetable = function () {
-    const g = G.game;
-    const quota = g.policies.weeklyQuota || {};
+  function buildTimetable(quota, perDay) {
     const days = 5;
-    let total = 0;
-    for (const k in quota) total += Math.max(0, +quota[k] || 0);
-    let perDay = g.policies.classesPerDay || Math.max(1, Math.ceil(total / days));
-    perDay = Math.max(G.clamp(perDay, 1, 16), Math.ceil(total / days));
-    perDay = G.clamp(perDay, 1, 16);
-    g.policies.classesPerDay = perDay;
-
     const remaining = {};
     for (const k in quota) remaining[k] = Math.max(0, +quota[k] || 0);
     const capOf = (k) => Math.max(1, Math.ceil((+quota[k] || 0) / days));
-
     const grid = Array.from({ length: days }, () => []);
     for (let d = 0; d < days; d++) {
       const dayCount = {};
       for (let slot = 0; slot < perDay; slot++) {
         let cands = Object.keys(remaining).filter(k => remaining[k] > 0 && (dayCount[k] || 0) < capOf(k));
         if (!cands.length) {
-          // 若严格约束下无可选，优先取剩余多且当天最少的科目
           cands = Object.keys(remaining).filter(k => remaining[k] > 0);
           if (cands.length) {
             cands.sort((a, b) => (dayCount[a] || 0) - (dayCount[b] || 0) || remaining[b] - remaining[a]);
@@ -453,7 +495,6 @@
           }
         }
         if (!cands.length) { grid[d].push("自习"); continue; }
-        // 按剩余数量加权随机
         const weights = cands.map(k => remaining[k]);
         const sum = weights.reduce((a, b) => a + b, 0);
         let r = Math.random() * sum;
@@ -468,15 +509,40 @@
       }
       grid[d] = G.shuffle(grid[d]);
     }
+    return {
+      week: grid,
+      saturday: Array.from({ length: perDay }, () => "自习"),
+      sunday: Array.from({ length: perDay }, () => "休息"),
+    };
+  }
 
-    const tt = ttOf(G._ttTarget);
-    tt.week = grid;
-    tt.saturday = Array.from({ length: perDay }, () => "自习");
-    tt.sunday = Array.from({ length: perDay }, () => "休息");
-    // 检查未能排完的课时
-    let left = 0;
-    for (const k in remaining) left += remaining[k];
-    G.toast(`已生成课表：每天 ${perDay} 节${left > 0 ? `，仍有 ${left} 节课时未排入` : ""}`);
+  G.actions.genTimetable = function () {
+    const g = G.game;
+    const p = g.policies;
+    const grade = G._quotaGrade || 1;
+    const quota = (p.weeklyQuotaGrades || {})[grade] || p.weeklyQuota || {};
+    let total = 0;
+    for (const k in quota) total += Math.max(0, +quota[k] || 0);
+    const map = p.classesPerDayGrades || (p.classesPerDayGrades = {});
+    let perDay = map[grade] || p.classesPerDay || Math.max(1, Math.ceil(total / 5));
+    perDay = Math.max(G.clamp(perDay, 1, 16), Math.ceil(total / 5));
+    perDay = G.clamp(perDay, 1, 16);
+    map[grade] = perDay;
+    const tt = buildTimetable(quota, perDay);
+    const classes = Array.from(new Set(g.students.filter(s => s.status !== "毕业" && s.cls && Math.floor(s.cls / 100) === grade).map(s => s.cls)));
+    if (!p.classTimetables) p.classTimetables = {};
+    if (classes.length) {
+      for (const cls of classes) p.classTimetables[cls] = G.deepCopy(tt);
+    } else {
+      p.timetable = G.deepCopy(tt);
+    }
+    G.toast(`已为高${["一", "二", "三"][grade - 1]}生成课表，每天 ${perDay} 节${classes.length ? `，应用到 ${classes.length} 个班` : ""}`);
+    G.refreshView();
+  };
+
+  G.actions.quotaGrade = function (el) {
+    G._quotaGrade = +el.dataset.g;
+    G._ttTarget = "all";
     G.refreshView();
   };
 
@@ -603,6 +669,43 @@
     if (f === "sm" || f === "sd") c.auto = false;
     G._holCache = null;
   };
+  function endToDuration(c, em, ed, eh) {
+    const startDay = G.dayFromDate(2001, c.sm || 1, c.sd || 1);
+    let endDay = G.dayFromDate(2001, em || 1, ed || 1);
+    if (endDay < startDay) endDay += 365;
+    let diff = (endDay - startDay) * 1440 + ((eh || 0) - (c.sh || 0)) * 60;
+    if (diff <= 0) diff += 365 * 1440;
+    c.days = Math.floor(diff / 1440);
+    c.hours = Math.floor((diff % 1440) / 60);
+  }
+  G.actions.holEndField = function (el) {
+    const c = G.game.policies.holidays[el.dataset.k];
+    const tr = el.closest("tr");
+    const f = el.dataset.f;
+    const get = (key) => {
+      const inp = tr.querySelector(`[data-f="${key}"]`);
+      return inp ? +inp.value : 0;
+    };
+    const vals = { em: get("em"), ed: get("ed"), eh: get("eh") };
+    vals[f] = +el.value;
+    endToDuration(c, vals.em, vals.ed, vals.eh);
+    G._holCache = null;
+    G.refreshView();
+  };
+  G.actions.customEndField = function (el) {
+    const c = G.game.policies.customHolidays.find(x => x.id === el.dataset.id);
+    if (!c) return;
+    const tr = el.closest("tr");
+    const get = (key) => {
+      const inp = tr.querySelector(`[data-f="${key}"]`);
+      return inp ? +inp.value : 0;
+    };
+    const vals = { em: get("em"), ed: get("ed"), eh: get("eh") };
+    vals[el.dataset.f] = +el.value;
+    endToDuration(c, vals.em, vals.ed, vals.eh);
+    G._holCache = null;
+    G.refreshView();
+  };
   G.actions.holAuto = function (el) { G.game.policies.holidays[el.dataset.k].auto = el.checked; G._holCache = null; G.refreshView(); };
   G.actions.customDel = function (el) {
     G.game.policies.customHolidays = G.game.policies.customHolidays.filter(c => c.id !== el.dataset.id);
@@ -685,6 +788,16 @@
 
   // ---------- 关于 ----------
   G.UPDATES = [
+    {
+      v: "1.0.5",
+      date: "本次更新",
+      items: [
+        "修复地图学校点位落到海里或境外的问题（点位限制在本行政区边界内），学校名称统一使用中文数字；优化快速滚动时的文字显示",
+        "节假日改为同时显示开始与结束时间，可直接编辑结束时间，自定义假期同样支持",
+        "新增研学活动：可自定义研学日期、总时长与范围（本县/地级市/本省），规模越大成本越高，可缓解学生压力",
+        "每周课时要求按高一、高二、高三分别设置并分别生成课表，下方可展开查看每个班级的具体课表",
+      ],
+    },
     {
       v: "1.0.4",
       date: "本次更新",

@@ -63,12 +63,38 @@
     return { features, schools, label, level };
   };
 
+  function pointInRings(x, y, g) {
+    let inside = false;
+    for (const flat of g) {
+      const n = flat.length / 2;
+      for (let i = 0, j = n - 1; i < n; j = i++) {
+        const xi = flat[i * 2], yi = flat[i * 2 + 1];
+        const xj = flat[j * 2], yj = flat[j * 2 + 1];
+        if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+      }
+    }
+    return inside;
+  }
+
   function pointOf(school, f) {
     const rnd = G.seeded("pt" + school.id);
-    const cx = f && f.c ? f.c[0] : school.x || 105;
-    const cy = f && f.c ? f.c[1] : school.y || 35;
-    const span = f && f.b ? Math.min(f.b[2] - f.b[0], f.b[3] - f.b[1]) * 0.35 : 0.15;
-    return [cx + (rnd() - 0.5) * span, cy + (rnd() - 0.5) * span];
+    const cx = f && f.c ? f.c[0] : (school.x != null ? school.x : 105);
+    const cy = f && f.c ? f.c[1] : (school.y != null ? school.y : 35);
+    if (!f || !f.g || !f.g.length) return [cx, cy];
+    const span = Math.min(f.b[2] - f.b[0], f.b[3] - f.b[1]) * 0.28;
+    // 在区域内随机取点，确保不落到境外或海里
+    for (let k = 0; k < 40; k++) {
+      const p = [cx + (rnd() - 0.5) * span, cy + (rnd() - 0.5) * span];
+      if (pointInRings(p[0], p[1], f.g)) return p;
+    }
+    if (pointInRings(cx, cy, f.g)) return [cx, cy];
+    // 以大范围的随机点做兜底，仍限制在区域内
+    const b = f.b;
+    for (let k = 0; k < 80; k++) {
+      const p = [b[0] + rnd() * (b[2] - b[0]), b[1] + rnd() * (b[3] - b[1])];
+      if (pointInRings(p[0], p[1], f.g)) return p;
+    }
+    return null;
   }
 
   function draw(canvas) {
@@ -138,8 +164,9 @@
     const showLabels = schools.length <= 60 || v.zoom > 1.9;
     for (const s of schools) {
       const f = featBySchool(s);
-      const [lon, lat] = pointOf(s, f);
-      const p = proj(lon, lat);
+      const pos = pointOf(s, f);
+      if (!pos) continue;
+      const p = proj(pos[0], pos[1]);
       const r = 2.4 + Math.min(3, v.zoom * 0.5);
       ctx.beginPath();
       ctx.arc(p[0], p[1], r, 0, Math.PI * 2);

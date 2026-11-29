@@ -49,6 +49,7 @@
         ["radio", "广播站"],
         ["art", "艺术节"],
         ["sports", "运动会"],
+        ["tour", "研学"],
       ];
       return `<div class="tabs">${tabs.map(([k, n]) => `<div class="tab ${G._campusTab === k ? "active" : ""}" data-act="campusTab" data-t="${k}">${n}</div>`).join("")}</div>
         ${this["tab_" + G._campusTab]()}`;
@@ -214,9 +215,59 @@
           }).join("") : `<div class="hint">还没有校记录，第一届运动会将创造历史。</div>`}
         </div>` : ""}`;
     },
+    tab_tour() {
+      const g = G.game;
+      const y = G.dateFromDay(g.time.day).y;
+      if (y < 2005) return `<div class="card"><div class="empty">研学活动将于 2005 年开放。</div></div>`;
+      const st = g.policies.studyTour || { enabled: true, sm: 6, sd: 10, sh: 8, hours: 8, scope: "city" };
+      const plan = G.tourPlan();
+      const scopeNames = { county: "本县（县级市）", city: "地级市", prov: "本省" };
+      return `<div class="card">
+        <h2>研学活动</h2>
+        <div class="hint" style="margin-bottom:10px">组织学生开展校外研学。可选择在县级市或地级市进行，规模越大、距离越远，人均成本越高。</div>
+        <div class="row" style="margin-bottom:10px">
+          <label class="fld"><span>举办月份</span><input type="number" min="1" max="12" value="${st.sm}" data-change="tourField" data-k="sm" style="width:64px"></label>
+          <label class="fld"><span>日期</span><input type="number" min="1" max="31" value="${st.sd}" data-change="tourField" data-k="sd" style="width:64px"></label>
+          <label class="fld"><span>出发时间</span><input type="number" min="0" max="23" value="${st.sh}" data-change="tourField" data-k="sh" style="width:64px"> 时</label>
+          <label class="fld"><span>总时长</span><input type="number" min="1" max="72" value="${st.hours}" data-change="tourField" data-k="hours" style="width:64px"> 小时</label>
+          <label class="fld"><span>研学范围</span>
+            <select data-change="tourScope">
+              ${Object.keys(scopeNames).map(k => `<option value="${k}" ${st.scope === k ? "selected" : ""}>${scopeNames[k]}</option>`).join("")}
+            </select>
+          </label>
+        </div>
+        <div class="grid g3">
+          <div class="stat-box"><div class="v">${plan.students}</div><div class="l">参加学生</div></div>
+          <div class="stat-box"><div class="v">${plan.per.toFixed(3)}<span style="font-size:12px"> 万元/人</span></div><div class="l">人均成本</div></div>
+          <div class="stat-box"><div class="v">${plan.total.toFixed(1)}<span style="font-size:12px"> 万元</span></div><div class="l">预计总成本</div></div>
+        </div>
+        <div class="btn-row" style="margin-top:10px">
+          <button class="btn" data-act="tourNow" ${g.money < plan.total ? "disabled" : ""}>立即组织研学</button>
+          <span class="hint">研学可缓解学生压力、提升心理与健康状态，但会占用当天课时。</span>
+        </div>
+      </div>
+      <div class="card">
+        <h2>研学记录</h2>
+        ${(g.announcements || []).filter(a => a.t === "研学活动").slice(0, 6).map(a => `<div class="kv"><span class="k">${G.monthDay(a.day)}</span><span class="v">${G.esc(a.c)}</span></div>`).join("") || `<div class="empty">还没有组织过研学</div>`}
+      </div>`;
+    },
   };
 
   G.actions.campusTab = function (el) { G._campusTab = el.dataset.t; G.refreshView(); };
+  G.actions.tourField = function (el) {
+    const st = G.game.policies.studyTour;
+    const k = el.dataset.k;
+    st[k] = G.clamp(+el.value || 0, k === "sm" ? 1 : k === "sd" ? 1 : k === "sh" ? 0 : 1, k === "sm" ? 12 : k === "sd" ? 31 : k === "sh" ? 23 : 72);
+    G.refreshView();
+  };
+  G.actions.tourScope = function (el) { G.game.policies.studyTour.scope = el.value; G.refreshView(); };
+  G.actions.tourNow = function () {
+    const g = G.game;
+    const plan = G.tourPlan();
+    if (g.money < plan.total) { G.toast("资金不足"); return; }
+    G.holdStudyTour(g.time.day);
+    G.refreshView();
+  };
 
   // ---------- 广播动作 ----------
   G.actions.radioHire = function () { G.hireRadioStaff(); };
