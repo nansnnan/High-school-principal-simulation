@@ -227,6 +227,14 @@
     { k: "warmhearted", n: "热心", desc: "乐于助人，在集体中获得支持，恢复快。", stress: 0.9, psy: 1.2, study: 1.0, repeat: 0.95, decay: 0, vuln: 0.85 },
     { k: "perfectionist", n: "完美主义", desc: "追求极致，容不得瑕疵，压力极大且恢复慢。", stress: 1.22, psy: 0.75, study: 1.06, repeat: 1.1, decay: 0.15, vuln: 1.4 },
     { k: "sociable", n: "合群", desc: "喜欢热闹，朋友多，情绪调节能力强。", stress: 0.88, psy: 1.18, study: 0.99, repeat: 0.95, decay: 0, vuln: 0.9 },
+    { k: "confident", n: "自信", desc: "相信自己的判断，遇挫也能很快调整。", stress: 0.9, psy: 1.2, study: 1.03, repeat: 0.9, decay: 0, vuln: 0.85 },
+    { k: "composed", n: "沉稳", desc: "不慌不忙，情绪稳定，考试时也不容易紧张。", stress: 0.9, psy: 1.15, study: 1.02, repeat: 0.95, decay: 0, vuln: 0.9 },
+    { k: "passionate", n: "热情", desc: "对什么都充满干劲，感染身边的人。", stress: 0.88, psy: 1.25, study: 1.0, repeat: 0.95, decay: 0, vuln: 0.85 },
+    { k: "openminded", n: "豁达", desc: "看得开，不斤斤计较，心理恢复极快。", stress: 0.8, psy: 1.3, study: 0.98, repeat: 0.95, decay: 0, vuln: 0.75 },
+    { k: "anxious", n: "焦虑", desc: "总是担心事情做不好，压力大且难以释怀。", stress: 1.2, psy: 0.7, study: 0.99, repeat: 1.05, decay: 0.2, vuln: 1.5 },
+    { k: "pessimistic", n: "悲观", desc: "习惯往坏处想，情绪低落时很难走出来。", stress: 1.1, psy: 0.55, study: 0.97, repeat: 1.1, decay: 0.35, vuln: 1.5 },
+    { k: "inferior", n: "自卑", desc: "总觉得自己不如别人，容易自我否定。", stress: 1.15, psy: 0.65, study: 0.98, repeat: 1.05, decay: 0.25, vuln: 1.55 },
+    { k: "irritable", n: "易怒", desc: "一点就着，情绪起伏大，事后又常常后悔。", stress: 1.18, psy: 0.85, study: 1.0, repeat: 1.0, decay: 0.1, vuln: 1.3 },
   ];
   G.PERSON_MAP = {};
   for (const x of G.PERSONALITIES) G.PERSON_MAP[x.k] = x;
@@ -259,6 +267,14 @@
     warmhearted: ["帮同学打了一壶热水", "主动留下来擦黑板", "给生病的同桌带了药"],
     perfectionist: ["因为一道错题懊恼了半天", "把作文改了第五遍", "对自己的作业要求近乎苛刻"],
     sociable: ["组织大家一起去食堂", "在班级群里活跃气氛", "和几个同学约好周末出去玩"],
+    confident: ["在辩论赛上侃侃而谈", "第一个举手报名了竞赛", "被质疑时依然坚持自己的答案"],
+    composed: ["考试前依然按部就班复习", "遇到突发状况也能冷静处理", "不慌不忙地整理着试卷"],
+    passionate: ["报名参加了三项比赛", "在班会课上讲得眉飞色舞", "拉着同学一起晨跑"],
+    openminded: ["被误会后一笑而过", "把失利当作一次经验", "主动和闹别扭的同学和解"],
+    anxious: ["反复检查自己的作业", "担心明天的考试到睡不着", "总觉得自己哪里没做好"],
+    pessimistic: ["觉得这次肯定又考砸了", "对什么都提不起兴趣", "提前做好了最坏的打算"],
+    inferior: ["不敢举手回答老师的问题", "觉得自己拖了班级后腿", "低着头躲开同学的目光"],
+    irritable: ["因为一点小事和同桌发了火", "摔了一下笔又捡起来", "排队时不耐烦地催促前面的人"],
   };
   G.BOARDING_TYPES = [
     { k: "day", n: "全走读（无住宿）", desc: "所有学生每天通勤，不受宿舍床位限制。" },
