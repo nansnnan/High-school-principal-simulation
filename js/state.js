@@ -3,7 +3,7 @@
   const G = window.G;
   const SAVE_KEY = "principal_sim_save_v1";
   G.SAVE_KEY = SAVE_KEY;
-  G.VERSION = "1.0.13";
+  G.VERSION = "1.0.14";
 
   G.newGame = function (opts) {
     // opts: {province, city, county, provCode, cityCode, countyCode, name, usePrefix}

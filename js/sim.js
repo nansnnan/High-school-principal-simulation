@@ -831,6 +831,9 @@
 
   const SHAME_TEMPLATES = [
     (n) => `${n}没来得及上厕所，弄脏了裤子，红着脸跑回宿舍`,
+    (n) => `${n}上课想上厕所不敢举手，憋得坐立不安`,
+    (n) => `${n}课间厕所排长队，最后没赶上，狼狈了一上午`,
+    (n) => `${n}憋了一整天，最后跑厕所时撞到了同学`,
     (n) => `${n}在讲台前绊了一跤，全班哄堂大笑`,
     (n) => `${n}上课回答问题答非所问，被同学笑了好久`,
     (n) => `${n}衣服穿反了，一上午都没人提醒`,
@@ -852,8 +855,9 @@
     if (!active.length) return;
     const day = g.time.day, minute = g.time.minute;
 
-    // 丢脸（出糗）：心理短暂大幅下降，数日内恢复
-    if (Math.random() < 0.006) {
+    // 丢脸（出糗）：心理短暂大幅下降，数日内恢复；如厕需求低时更容易出糗
+    const lowToilet = active.some((x) => x.needs && x.needs.toilet < 25);
+    if (Math.random() < (lowToilet ? 0.011 : 0.006)) {
       const pool = active.filter((x) => !x.shame);
       if (pool.length) {
         const s = pool[Math.floor(Math.random() * pool.length)];

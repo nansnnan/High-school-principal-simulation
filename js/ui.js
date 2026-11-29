@@ -186,6 +186,7 @@
     { k: "notice", n: "公告", i: "告" },
     { k: "campus", n: "活动", i: "活" },
     { k: "students", n: "学生", i: "生" },
+    { k: "needs", n: "需求", i: "需" },
     { k: "teachers", n: "教师", i: "师" },
     { k: "logistics", n: "后勤", i: "勤" },
     { k: "leaders", n: "领导", i: "领" },
@@ -533,7 +534,9 @@
             <div class="mini" style="margin-bottom:4px">睡眠需求：${Math.round((s.needs && s.needs.sleep) || 100)}</div>
             <div class="bar ${(s.needs && s.needs.sleep) < 25 ? "r" : "g"}" style="margin-bottom:6px"><i style="width:${Math.round((s.needs && s.needs.sleep) || 100)}%"></i></div>
             <div class="mini" style="margin-bottom:4px">休息需求：${Math.round((s.needs && s.needs.rest) || 100)}</div>
-            <div class="bar ${(s.needs && s.needs.rest) < 25 ? "r" : "g"}"><i style="width:${Math.round((s.needs && s.needs.rest) || 100)}%"></i></div>
+            <div class="bar ${(s.needs && s.needs.rest) < 25 ? "r" : "g"}" style="margin-bottom:6px"><i style="width:${Math.round((s.needs && s.needs.rest) || 100)}%"></i></div>
+            <div class="mini" style="margin-bottom:4px">如厕需求：${Math.round((s.needs && s.needs.toilet) || 100)}</div>
+            <div class="bar ${(s.needs && s.needs.toilet) < 25 ? "r" : "g"}"><i style="width:${Math.round((s.needs && s.needs.toilet) || 100)}%"></i></div>
             <div class="hint" style="margin-top:8px">学习效率受心理与健康影响。饮食、睡眠、休息等需求长期得不到满足会大幅拉低心理状态；不同性格的心理恢复速度不同，部分性格甚至难以自行恢复。</div>
           </div>
         </div>

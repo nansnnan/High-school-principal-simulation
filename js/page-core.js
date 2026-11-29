@@ -341,4 +341,75 @@
     a.download = G.game.cfg.name + "_学生名单.csv";
     a.click();
   };
+
+  // ---------- 需求总览 ----------
+  G._needPage = 0;
+  G._needFilter = "all";
+  G.pages.needs = {
+    title: "学生需求",
+    desc: "查看全校学生的饮食、睡眠、休息与如厕需求",
+    render() {
+      const g = G.game;
+      const active = g.students.filter((s) => s.status === "在读");
+      const keys = [["food", "饮食", "食堂"], ["sleep", "睡眠", "宿舍"], ["rest", "休息", "体育馆/活动"], ["toilet", "如厕", "教学楼"]];
+      const avg = {}, lowCount = {};
+      for (const [k] of keys) {
+        let sum = 0, low = 0;
+        for (const s of active) {
+          const v = (s.needs && s.needs[k] != null) ? s.needs[k] : 80;
+          sum += v;
+          if (v < 25) low++;
+        }
+        avg[k] = active.length ? sum / active.length : 0;
+        lowCount[k] = low;
+      }
+      let list = active.slice();
+      if (G._needFilter === "low") list = list.filter((s) => keys.some(([k]) => ((s.needs && s.needs[k]) != null ? s.needs[k] : 80) < 25));
+      list.sort((a, b) => {
+        const minOf = (s) => Math.min(...keys.map(([k]) => (s.needs && s.needs[k] != null ? s.needs[k] : 80)));
+        return minOf(a) - minOf(b);
+      });
+      const per = 50;
+      const pages = Math.max(1, Math.ceil(list.length / per));
+      if (G._needPage >= pages) G._needPage = 0;
+      const shown = list.slice(G._needPage * per, G._needPage * per + per);
+      const color = (v) => v < 25 ? "var(--red)" : v < 50 ? "var(--orange)" : "var(--green)";
+      return `
+        <div class="grid g4" style="margin-bottom:14px">
+          ${keys.map(([k, n]) => `<div class="stat-box"><div class="v">${Math.round(avg[k])}</div><div class="l">${n}需求（平均）</div><div class="sub" style="color:${lowCount[k] ? "var(--red)" : "var(--muted)"}">${lowCount[k]} 人不足</div></div>`).join("")}
+        </div>
+        <div class="card">
+          <h2>各需求补充方式</h2>
+          <div class="hint">饮食靠食堂、睡眠靠宿舍、休息靠体育馆与校园活动、如厕靠教学楼。设施等级越高，学生需求恢复越充分；长期不足会大幅拉低心理状态甚至诱发休学。</div>
+        </div>
+        <div class="card">
+          <h2>学生需求明细 <span class="r">共 ${list.length} 人</span></h2>
+          <div class="row between" style="margin-bottom:10px">
+            <div class="row">
+              <select data-change="needFilter">
+                <option value="all" ${G._needFilter === "all" ? "selected" : ""}>全部学生</option>
+                <option value="low" ${G._needFilter === "low" ? "selected" : ""}>仅看需求不足</option>
+              </select>
+            </div>
+            <span class="mini">按最低需求从低到高排序</span>
+          </div>
+          <div class="tbl-wrap"><table class="tbl">
+            <thead><tr><th>姓名</th><th>班级</th>${keys.map(([, n]) => `<th>${n}</th>`).join("")}</tr></thead>
+            <tbody>${shown.length ? shown.map((s) => `<tr class="clickable" data-act="stuDetail" data-id="${s.id}">
+              <td><b>${G.esc(s.name)}</b></td>
+              <td>${s.cls || "—"}</td>
+              ${keys.map(([k]) => { const v = (s.needs && s.needs[k] != null) ? s.needs[k] : 80; return `<td class="mono" style="color:${color(v)}">${Math.round(v)}</td>`; }).join("")}
+            </tr>`).join("") : `<tr><td colspan="6" class="empty">暂无学生</td></tr>`}</tbody>
+          </table></div>
+          ${pages > 1 ? `<div class="row" style="justify-content:center;margin-top:10px">
+            <button class="btn ghost sm" data-act="needPage" data-p="${G._needPage - 1}" ${G._needPage <= 0 ? "disabled" : ""}>上一页</button>
+            <span class="hint">${G._needPage + 1} / ${pages}</span>
+            <button class="btn ghost sm" data-act="needPage" data-p="${G._needPage + 1}" ${G._needPage >= pages - 1 ? "disabled" : ""}>下一页</button>
+          </div>` : ""}
+        </div>`;
+    },
+  };
+
+  G.actions.needFilter = function (el) { G._needFilter = el.value; G._needPage = 0; G.refreshView(); };
+  G.actions.needPage = function (el) { G._needPage = Math.max(0, +el.dataset.p); G.refreshView(); };
 })();

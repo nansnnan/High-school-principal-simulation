@@ -64,7 +64,7 @@
       hist: [],
       leaveCount: 0,
       boarding: false,
-      needs: { food: G.rand(80, 98), sleep: G.rand(80, 98), rest: G.rand(80, 98) },
+      needs: { food: G.rand(80, 98), sleep: G.rand(80, 98), rest: G.rand(80, 98), toilet: G.rand(80, 98) },
       repeatCount: 0,
       repeat: false,
       lastGaokao: null,
@@ -136,6 +136,7 @@
         stu.needs.food = G.clamp(stu.needs.food + 25, 0, 100);
         stu.needs.sleep = G.clamp(stu.needs.sleep + 25, 0, 100);
         stu.needs.rest = G.clamp(stu.needs.rest + 20, 0, 100);
+        stu.needs.toilet = G.clamp(stu.needs.toilet + 25, 0, 100);
       }
       if (stu.psych > 35 && stu.health > 50) {
         stu.status = "在读";
@@ -203,19 +204,22 @@
     }
 
     // 生理需求：饮食、睡眠、休息
-    if (!stu.needs) stu.needs = { food: 80, sleep: 80, rest: 80 };
+    if (!stu.needs) stu.needs = { food: 80, sleep: 80, rest: 80, toilet: 80 };
+    if (stu.needs.toilet == null) stu.needs.toilet = 80;
     const fac = (G.game && G.game.facilities) || {};
     const nd = stu.needs;
     nd.food = G.clamp(nd.food - 16 + (fac.canteen || 0) * 9, 0, 100);
     nd.sleep = G.clamp(nd.sleep - 16 + (stu.boarding ? (fac.dorm || 0) * 9 : 16), 0, 100);
     nd.rest = G.clamp(nd.rest - 12 + (fac.gym || 0) * 4 + (fac.psych || 0) * 2 + ctx.activityBoost * 2, 0, 100);
+    nd.toilet = G.clamp(nd.toilet - 30 + (fac.classroom || 0) * 8, 0, 100);
     let unmet = 0;
     const missing = [];
     if (nd.food < 20) { unmet++; missing.push("饮食"); }
     if (nd.sleep < 20) { unmet++; missing.push("睡眠"); }
     if (nd.rest < 20) { unmet++; missing.push("休息"); }
+    if (nd.toilet < 20) { unmet++; missing.push("如厕"); }
     if (unmet > 0) {
-      const loss = (3 + unmet * 1.5) * (person.vuln || 1);
+      const loss = (2 + unmet * 1.2) * (person.vuln || 1);
       stu.psych = G.clamp(stu.psych - loss, 0, 100);
       stu.health = G.clamp(stu.health - 3 * unmet, 0, 100);
       stu.notes.push({ y: ctx.year, m: ctx.month, t: `${missing.join("、")}需求长期未被满足，心理状态大幅下降` });
