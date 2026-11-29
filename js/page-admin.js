@@ -144,7 +144,7 @@
     tab_schedule() {
       const g = G.game;
       const minsToHM = (m) => String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
-      const table = (sch, prefix, title) => `<div class="tbl-wrap"><table class="tbl">
+      const table = (sch, prefix) => `<div class="tbl-wrap"><table class="tbl">
         <thead><tr><th>时段</th><th>开始</th><th>结束</th><th></th></tr></thead>
         <tbody>${sch.map((x, i) => `<tr>
           <td><input type="text" value="${G.esc(x.name)}" data-change="${prefix}Name" data-i="${i}" style="width:110px"></td>
@@ -153,22 +153,28 @@
           <td><button class="btn sm red" data-act="${prefix}Del" data-i="${i}">删除</button></td>
         </tr>`).join("")}</tbody>
       </table></div>
-      <div class="btn-row" style="margin-top:10px"><button class="btn ghost sm" data-act="${prefix}Add">添加时段</button></div>`;
+      <div class="btn-row" style="margin-top:8px"><button class="btn ghost sm" data-act="${prefix}Add">添加时段</button></div>`;
       const daySch = g.policies.schedule || [];
       const boardSch = g.policies.boardingSchedule || [];
       const dayMin = G.scheduleStudyMinutes(daySch);
       const boardMin = G.scheduleStudyMinutes(boardSch);
       const mode = g.policies.boarding || "mixed";
       return `<div class="card">
-        <h2>走读生作息 <span class="r">每日学习 ${Math.floor(dayMin / 60)} 小时 ${dayMin % 60} 分</span></h2>
-        <div class="hint" style="margin-bottom:8px">走读生每天到校上课、放学回家，此作息不包含早操与就寝。</div>
-        ${table(daySch, "sch", "走读生作息")}
-      </div>
-      <div class="card">
-        <h2>住宿生作息 <span class="r">每日学习 ${Math.floor(boardMin / 60)} 小时 ${boardMin % 60} 分</span></h2>
-        <div class="hint" style="margin-bottom:8px">住宿生住校，作息包含起床、早操、早自习、晚自习与就寝；只有周末和节假日可以离校。当前制度：${({day:"全走读",mixed:"走宿混校",full:"全住宿"})[mode]}。</div>
-        ${mode === "day" ? `<div class="hint" style="color:var(--orange);margin-bottom:8px">当前为全走读制度，住宿生作息暂不生效。</div>` : ""}
-        ${table(boardSch, "bsch", "住宿生作息")}
+        <h2>作息时间表 <span class="r">走读生与住宿生分开设置</span></h2>
+        <div class="hint" style="margin-bottom:6px">同一页面内分别设置两套作息：走读生放学回家；住宿生住校，包含起床、早操、晚自习与就寝。</div>
+
+        <div class="sch-section">
+          <div class="sch-title"><b>走读生作息</b><span class="mini">每日学习 ${Math.floor(dayMin / 60)} 小时 ${dayMin % 60} 分</span></div>
+          <div class="hint" style="margin-bottom:8px">走读生每天到校上课、放学回家，此作息不包含早操与就寝。</div>
+          ${table(daySch, "sch")}
+        </div>
+
+        <div class="sch-section">
+          <div class="sch-title"><b>住宿生作息</b><span class="pill purple">住宿生专用</span><span class="mini">每日学习 ${Math.floor(boardMin / 60)} 小时 ${boardMin % 60} 分</span></div>
+          <div class="hint" style="margin-bottom:8px">住宿生住校，作息包含起床、早操、早自习、晚自习与就寝；只有周末和节假日可以离校。当前制度：${({day:"全走读",mixed:"走宿混校",full:"全住宿"})[mode]}。</div>
+          ${mode === "day" ? `<div class="hint" style="color:var(--orange);margin-bottom:8px">当前为全走读制度，住宿生作息暂不生效。</div>` : ""}
+          ${table(boardSch, "bsch")}
+        </div>
       </div>`;
     },
     tab_boarding() {
@@ -187,7 +193,7 @@
           </label>
         </div>
         <div class="hint" style="margin-top:8px">${typeDef.desc} 住宿生只有在周末和节假日可以离校。</div>
-        <div class="hint" style="margin-top:4px">住宿生的作息时间表请在「作息安排」页编辑，与走读生分开设置。</div>
+        <div class="hint" style="margin-top:4px">走读生与住宿生的作息可在「作息安排」页同一处分别编辑。</div>
         <div class="grid g3" style="margin-top:10px">
           <div class="stat-box"><div class="v">${boardStudents}</div><div class="l">当前住宿生</div></div>
           <div class="stat-box"><div class="v">${G.dormCapacity()}</div><div class="l">宿舍床位</div></div>
@@ -788,6 +794,13 @@
 
   // ---------- 关于 ----------
   G.UPDATES = [
+    {
+      v: "1.0.6",
+      date: "本次更新",
+      items: [
+        "走读生与住宿生的作息时间表合并到「作息安排」页同一处编辑，并明确标注哪一套是住宿生专用作息",
+      ],
+    },
     {
       v: "1.0.5",
       date: "本次更新",

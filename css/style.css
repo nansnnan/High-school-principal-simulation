@@ -304,3 +304,9 @@ canvas.chart { display: block; max-width: 100%; }
   #music-float { bottom: 74px; padding: 6px 10px; font-size: 11.5px; }
   #music-float .mf-song { max-width: 34vw; }
 }
+
+/* 作息分区块 */
+.sch-section { border-top: 1px dashed var(--line); padding-top: 12px; margin-top: 12px; }
+.sch-section:first-of-type { border-top: none; padding-top: 0; margin-top: 4px; }
+.sch-title { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 4px; }
+.sch-title b { font-size: 14px; color: var(--accent2); }
