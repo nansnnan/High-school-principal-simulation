@@ -1,0 +1,601 @@
+/* 模拟引擎：时间推进、日程调度、月度结算、财务 */
+(function () {
+  const G = window.G;
+  const DAY_MIN = 1440;
+  const SPEEDS = [1, 2, 4, 8, 16, 32, 64, 128, 512, 2048, 8192, 32768, 131072];
+  G.SPEEDS = SPEEDS;
+
+  G.speedMul = function () {
+    return SPEEDS[G.game.time.speedIndex] || 1;
+  };
+
+  // ---------- 假期 ----------
+  function lunarDate(year, key) {
+    const row = window.CAL_DATA.lunar.find((r) => r.y === year);
+    if (!row) return null;
+    const v = row[key];
+    if (!v) return null;
+    const [y, m, d] = v.split("-").map(Number);
+    return { y, m, d };
+  }
+  G.lunarDate = lunarDate;
+
+  G.holidayRanges = function (year) {
+    if (G._holCache && G._holCache.year === year) return G._holCache.list;
+    const p = G.game.policies;
+    const list = [];
+    const push = (key, name, sm, sd, sh, days, hours, auto) => {
+      if (sm == null || sd == null) return;
+      const sDay = G.dayFromDate(year, sm, sd);
+      const startAbs = sDay * 1440 + (sh || 0) * 60;
+      const endAbs = startAbs + Math.max(0, (days || 0) * 1440 + (hours || 0) * 60);
+      if (endAbs <= startAbs) return;
+      list.push({ key, name, startDay: sDay, startHour: sh || 0, startAbs, endAbs, auto: !!auto });
+    };
+    const cfgMap = p.holidays || {};
+    for (const tpl of G.HOLIDAY_TEMPLATES) {
+      const c = cfgMap[tpl.key];
+      if (!c || !c.enabled) continue;
+      let sm = c.sm, sd = c.sd, sh = c.sh || 0;
+      if (c.auto) {
+        const l = lunarDate(year, tpl.key);
+        if (l) { sm = l.m; sd = l.d; }
+      }
+      push(tpl.key, tpl.name, sm, sd, sh, c.days, c.hours || 0, c.auto);
+    }
+    for (const c of (p.customHolidays || [])) {
+      if (!c.enabled || !c.name) continue;
+      push("custom_" + c.id, c.name, c.sm, c.sd, c.sh || 0, c.days, c.hours || 0, false);
+    }
+    G._holCache = { year, list };
+    return list;
+  };
+
+  G.monthlyLeaveRange = function (year, month) {
+    const m = (G.game.policies.monthlyLeave) || {};
+    if (!m.enabled) return null;
+    const dim = G.daysInMonth(year, month);
+    const day = G.dayFromDate(year, month, Math.min(m.md || 28, dim));
+    const startAbs = day * 1440 + (m.mh || 0) * 60;
+    const endAbs = startAbs + Math.max(0, (m.days || 0) * 1440 + (m.hours || 0) * 60);
+    if (endAbs <= startAbs) return null;
+    return { key: "monthly", name: "月假", startDay: day, startAbs, endAbs };
+  };
+
+  // 周末休息制度
+  G.isWeekendRest = function (day) {
+    const type = ((G.game.policies.weekSchedule || {}).type) || "weekly_double";
+    const wd = G.weekday(day);
+    if (wd !== 0 && wd !== 6) return false;
+    const t = G.dateFromDay(day);
+    const week = Math.floor((day - G.dayFromDate(t.y, 1, 1)) / 7);
+    const even = week % 2 === 0;
+    if (type === "weekly_double") return true;
+    if (type === "weekly_single") return wd === 0;
+    if (type === "biweekly_double") return wd === 6 ? even : true;
+    if (type === "biweekly_single") return wd === 0 && even;
+    return wd === 0;
+  };
+
+  G.isRestDay = function (day) {
+    if (G.isHoliday(day)) return true;
+    return G.isWeekendRest(day);
+  };
+
+  G.isHoliday = function (day) {
+    const t = G.dateFromDay(day);
+    const noon = day * 1440 + 720;
+    const ranges = G.holidayRanges(t.y);
+    for (const r of ranges) {
+      if (noon >= r.startAbs && noon < r.endAbs) return r;
+    }
+    const ml = G.monthlyLeaveRange(t.y, t.m);
+    if (ml && noon >= ml.startAbs && noon < ml.endAbs) return ml;
+    return null;
+  };
+
+  G.isHolidayAt = function (day, minute) {
+    const t = G.dateFromDay(day);
+    const abs = day * 1440 + minute;
+    const ranges = G.holidayRanges(t.y);
+    for (const r of ranges) if (abs >= r.startAbs && abs < r.endAbs) return r;
+    const ml = G.monthlyLeaveRange(t.y, t.m);
+    if (ml && abs >= ml.startAbs && abs < ml.endAbs) return ml;
+    return null;
+  };
+
+  // 次日放假则今晚不上晚自习
+  G.isNightBeforeRest = function (day) {
+    return G.isRestDay(day + 1) && !G.isRestDay(day);
+  };
+
+  // 疫情停课：2003 非典 3/1-5/1，2020 新冠 3/1-6/1
+  G.isEpidemicStop = function (day) {
+    if (day >= G.dayFromDate(2003, 3, 1) && day < G.dayFromDate(2003, 5, 1)) return "非典";
+    if (day >= G.dayFromDate(2020, 3, 1) && day < G.dayFromDate(2020, 6, 1)) return "新冠";
+    return null;
+  };
+  // 疫情持续期（用于氛围与事件）
+  G.epidemicPeriod = function (day) {
+    if (day >= G.dayFromDate(2002, 11, 16) && day <= G.dayFromDate(2003, 7, 5)) return "非典";
+    if (day >= G.dayFromDate(2019, 12, 30) && day <= G.dayFromDate(2023, 1, 8)) return "新冠";
+    return null;
+  };
+
+  // 当月在校天数比例（估算，用于月度结算）
+  G.inClassRatio = function (year, month) {
+    const dim = G.daysInMonth(year, month);
+    let holiday = 0, epi = 0;
+    for (let d = 1; d <= dim; d++) {
+      const day = G.dayFromDate(year, month, d);
+      if (G.isEpidemicStop(day)) epi++;
+      else if (G.isRestDay(day)) holiday++;
+    }
+    if (epi > 0) {
+      // 2020 年停课期间在家上网课，效率下降但并非完全停摆
+      const ratio = year === 2020 ? 0.45 : 0.05;
+      return Math.max(0, (dim - epi - holiday) / dim + (epi / dim) * ratio);
+    }
+    return (dim - holiday) / dim;
+  };
+
+  G.scheduleStudyMinutes = function (sch) {
+    let m = 0;
+    for (const s of (sch || [])) {
+      if (/课|节|早读|自习|辅导/.test(s.name)) m += Math.max(0, s.end - s.start);
+    }
+    return m || 480;
+  };
+  G.studyMinutes = function () {
+    return G.scheduleStudyMinutes(G.game.policies.schedule);
+  };
+
+  // ---------- 月度结算 ----------
+  G.settleMonth = function (year, month) {
+    const g = G.game;
+    const day = G.dayFromDate(year, month, 1);
+    const inClass = G.inClassRatio(year, month);
+    let tSum = 0, tN = 0;
+    for (const t of g.teachers) { tSum += t.quality * (0.7 + t.morale / 300); tN++; }
+    const tAvg = tN ? tSum / tN : 28;
+    const leaderVice = G.leaderBonus("vice");
+    const leaderDean = G.leaderBonus("dean");
+    const teacherFactor = (0.42 + tAvg / 100 * 1.05) * (1 + leaderDean * 0.07 + (g._teachBoost || 0));
+    const fac = g.facilities;
+    const facilityFactor = 1 + ((fac.library || 0) + (fac.lab || 0)) / 10 * 0.06 + leaderVice * 0.02;
+    let studyMin = G.studyMinutes();
+    const studyMinBoard = G.scheduleStudyMinutes(g.policies.boardingSchedule || g.policies.schedule);
+    // 放假前一天取消晚自习
+    const schList = g.policies.schedule || [];
+    const evening = schList.find((x) => x.name.includes("晚自习"));
+    if (evening) {
+      let offNights = 0;
+      const dimM = G.daysInMonth(year, month);
+      for (let dd = 1; dd <= dimM; dd++) {
+        const dday = G.dayFromDate(year, month, dd);
+        if (G.isNightBeforeRest(dday)) offNights++;
+      }
+      studyMin -= (evening.end - evening.start) * offNights / Math.max(1, dimM);
+    }
+    const classSize = g.policies.classSize || 45;
+    const hasExam = (g.policies.exams || []).some((e) => e.enabled && e.month === month);
+    const actBoost = g._activityBoost || 0;
+    const ctx = {
+      year, month, day, inClassRatio: inClass,
+      teacherFactor, facilityFactor,
+      studyMinutes: studyMin,
+      studyMinBoard,
+      classSize,
+      examPressure: hasExam ? 7 : 0,
+      psychBonus: (fac.psych || 0) * 2.2 + G.leaderBonus("moral") * 5 + (G.buffSum ? G.buffSum("psych") : 0),
+      canteenBonus: (fac.canteen || 0) * 2.2 + (G.buffSum ? G.buffSum("health") : 0),
+      clinicBonus: (fac.clinic || 0) * 2.5,
+      dormOk: (G.dormCapacity() >= g.students.filter((s) => s.status === "在读").length * 0.7),
+      relaxBonus: (fac.gym || 0) * 1.2 + (fac.art || 0) * 0.8 + actBoost,
+      activityBoost: 1 + actBoost * 0.01 + (fac.psych || 0) * 0.005,
+    };
+    g._activityBoost = 0;
+
+    for (const s of g.students) {
+      if (s.status === "毕业") continue;
+      G.settleStudentMonth(s, ctx);
+    }
+
+    // 教师成长与流失
+    for (const t of g.teachers) {
+      t.yearsHere += 1 / 12;
+      t.age += 1 / 12;
+      t.morale = G.clamp(t.morale + (t.salary > 0 ? 0 : 0) * 0 + G.rand(-1.2, 1.2), 20, 98);
+      if (t.age > 60 && Math.random() < 0.08) t._retire = true;
+    }
+    g.teachers = g.teachers.filter((t) => {
+      if (t._retire) {
+        if (t.role) G.assignLeader(t.role, null);
+        G.addLog(`教师 ${t.name} 退休`, "info");
+        return false;
+      }
+      return true;
+    });
+    for (const l of g.logistics) {
+      l.yearsHere += 1 / 12;
+      l.age += 1 / 12;
+    }
+
+    G.financeMonth(year, month);
+  };
+
+  G.financeMonth = function (year, month) {
+    const g = G.game;
+    const active = g.students.filter((s) => s.status === "在读" || s.status === "休学").length;
+    const exempt = g.cfg.prov === "内蒙古自治区" && year >= 2012;
+    const tuitionPerYear = exempt ? 0 : g.tuition * 2;
+    const tuitionIncome = (active * tuitionPerYear) / 12 / 10000; // 万元
+    const fiscal = active * (0.5 * G.inflation(year)) / 12 * (g._fiscalCut || 1);
+    const donation = Math.max(0, (g.reputation - 30)) * 0.006 * (g.reputation / 100) + 0;
+    const expense = G.monthlySalaryCost(year) + G.monthlyUpkeep();
+    const income = tuitionIncome + fiscal + donation;
+    g.money += income - expense;
+    g.history.finance.push({ y: year, m: month, income: Math.round(income * 10) / 10, expense: Math.round(expense * 10) / 10, bal: Math.round(g.money * 10) / 10 });
+    if (g.history.finance.length > 200) g.history.finance.shift();
+    if (g.money < 0) {
+      g._debtMonths = (g._debtMonths || 0) + 1;
+      if (g._debtMonths === 3) G.addLog("学校资金持续赤字，教职工士气受影响", "danger");
+      for (const t of g.teachers) t.morale = G.clamp(t.morale - 2, 10, 100);
+    } else {
+      g._debtMonths = 0;
+    }
+  };
+
+  // ---------- 日程 ----------
+  G.onNewDay = function (day) {
+    const g = G.game;
+    const t = G.dateFromDay(day);
+    const year = t.y, m = t.m, d = t.d;
+
+    // 每月结算（结算上个月）
+    if (d === 1) {
+      let py = year, pm = m - 1;
+      if (pm === 0) { pm = 12; py--; }
+      if (py >= 2000 && !(py === 2000 && pm < 7)) G.settleMonth(py, pm);
+    }
+
+    // 学年开学/升级
+    if (m === 9 && d === 1) G.newSchoolYear(year);
+
+    // 选科：高一第一学期结束
+    if (m === 1 && d === 25) G.triggerSubjectChoice(year);
+
+    // 招生
+    if (m === 7 && d === 1) G.openRecruitment(year);
+    if (m === 7 && d === 15) G.confirmRecruitment(year);
+
+    // 高考
+    const dates = G.gaokaoDates(year);
+    if (m === dates[0] && d === dates[1]) {
+      G.addLog(`${year}年高考开始`, "info");
+    }
+    if (day === G.releaseDay(year)) {
+      G.processGaokao(year);
+      G.uiRefreshBadge && G.uiRefreshBadge();
+    }
+
+    // 考试与活动
+    G.checkExamsAndActivities(day, year, m, d);
+
+    // 考试排名公布
+    if (g.pendingRanks && g.pendingRanks.length) {
+      const due = g.pendingRanks.filter((r) => r.due <= day);
+      if (due.length) {
+        for (const r of due) G.generateExamRank(r);
+        g.pendingRanks = g.pendingRanks.filter((r) => r.due > day);
+      }
+    }
+
+    // 校园活动（广播、艺术节、运动会）
+    if (G.campusDaily) G.campusDaily(day);
+
+    // 随机事件
+    if (G.tickEvents) G.tickEvents(day, year, m, d);
+
+    // 自动存档（每年 1 次）
+    if (m === 9 && d === 1) G.saveGame(true);
+    g.dirty++;
+  };
+
+  G.newSchoolYear = function (year) {
+    const g = G.game;
+    let promoted = 0;
+    for (const s of g.students) {
+      if (s.status === "毕业" || s.status === "退学") continue;
+      if (s.repeat) {
+        // 复读生回到现今高三
+        s.grade = 3;
+        if (s.status === "休学") s.status = "在读";
+        promoted++;
+        continue;
+      }
+      const gr = year - s.enroll + 1;
+      if (gr > 3) {
+        // 未参加高考的（如长期休学）直接毕业
+        s.status = "毕业";
+        continue;
+      }
+      s.grade = gr;
+      if (s.status === "休学") {
+        s.status = "在读";
+        s.psych = G.clamp(s.psych + 8, 10, 60);
+        s.notes.push({ y: year, m: 9, t: "新学年复学" });
+      }
+      promoted++;
+    }
+    // 新生分班
+    G.assignClasses();
+    G.enforceCapacity();
+    G.addLog(`${year}学年开始，在校学生 ${promoted} 人`, "info");
+    // 清理过早毕业生
+    g.students = g.students.filter((s) => !(s.status === "毕业" && (year - (s.graduatedYear || year)) >= 2));
+  };
+
+  G.triggerSubjectChoice = function (year) {
+    const g = G.game;
+    let n = 0;
+    const strategy = g._subjectStrategy || "auto";
+    for (const s of g.students) {
+      if (s.grade === 1 && !s.subj && s.status !== "毕业") {
+        G.chooseSubjects(s, strategy);
+        n++;
+      }
+    }
+    if (n) G.addLog(`高一学生完成选科，共 ${n} 人`, "info");
+  };
+
+  // ---------- 招生 ----------
+  G.openRecruitment = function (year) {
+    const g = G.game;
+    if (g.recruit && g.recruit.year === year) return;
+    const county = G.findCounty(g.cfg.countyCode);
+    const rnd = G.seeded("rec" + g.cfg.countyCode + year);
+    const popBase = county ? 3000 + (G.hashStr(county.code) % 6000) : 5000;
+    const growth = 1 - Math.max(0, year - 2000) * 0.012; // 出生率下降
+    const N = Math.max(800, Math.round(popBase * growth * (0.9 + rnd() * 0.2)));
+    const localEdu = g.cfg.localEdu || 1;
+    let mu = (380 + (localEdu - 0.85) * 160) * (0.98 + (year - 2000) * 0.0025);
+    // 让生源水平与所在省份的分数线水平相匹配
+    let natAvg = 0, pn = 0;
+    for (const p in window.SCORE_DATA.data) {
+      const d = window.SCORE_DATA.data[p];
+      const idx = G.clamp(year - 2001, 0, 49);
+      natAvg += d.h[idx][0]; pn++;
+    }
+    if (pn) {
+      natAvg /= pn;
+      mu += (G.scoreLine(g.cfg.prov, year, "h")[0] - natAvg) * 0.55;
+    }
+    g.recruit = {
+      year, N, mu, sd: 72,
+      line: g.midLine,
+      opened: true,
+      result: null,
+    };
+    G.addLog(`${year}年招生开始，本县中考考生约 ${N} 人，请设定录取分数线`, "info");
+  };
+
+  G.recruitPreview = function (line) {
+    const r = G.game.recruit;
+    if (!r) return { pass: 0, admitted: 0, capacity: 0, attract: 0 };
+    const z = (line - r.mu) / r.sd;
+    const pass = Math.round(r.N * (1 - G.normCdf(z)));
+    // 招生时即将毕业的高三不再占用名额
+    const nowY = G.dateFromDay(G.game.time.day).y;
+    const active = G.game.students.filter((s) =>
+      s.status !== "毕业" && s.status !== "退学" && !(s.enroll + 2 < nowY)).length;
+    const capTotal = G.studentCapacity();
+    const perGrade = Math.ceil(capTotal / 3);
+    const cap = Math.max(0, Math.min(perGrade, capTotal - active));
+    const rep = G.game.reputation;
+    let attract = 0.06 + rep / 160 + (r.mu + 40 - line) / 900 + (G.game._recruitBoost || 0);
+    attract = G.clamp(attract, 0.02, 0.92);
+    const admitted = Math.min(cap, Math.round(pass * attract));
+    return { pass, admitted, capacity: cap, attract };
+  };
+
+  G.confirmRecruitment = function (year) {
+    const g = G.game;
+    const r = g.recruit;
+    if (!r || r.year !== year || r.result) return;
+    r.line = g.midLine;
+    const pv = G.recruitPreview(r.line);
+    const rnd = G.seeded("adm" + g.cfg.countyCode + year + r.line);
+    // 录取者分数：截断正态，均值高于线
+    const truncMean = r.line + Math.max(8, (r.mu + r.sd - r.line) * 0.45) + Math.max(0, g.reputation - 25) * 0.35;
+    const n = pv.admitted;
+    const list = [];
+    for (let i = 0; i < n; i++) {
+      let sc = G.gauss(truncMean, r.sd * 0.7);
+      if (sc < r.line) sc = r.line + Math.abs(G.gauss(0, 12));
+      if (sc > 720) sc = 720;
+      const stu = G.createStudent(sc, year);
+      stu.grade = 1;
+      list.push(stu);
+    }
+    // 分配住宿
+    const mode = g.policies.boarding || "mixed";
+    let beds = G.boardingRoom();
+    for (const stu of list) {
+      if (mode === "full") stu.boarding = true;
+      else if (mode === "mixed") {
+        if (beds > 0 && Math.random() < 0.7) { stu.boarding = true; beds--; }
+        else stu.boarding = false;
+      } else stu.boarding = false;
+    }
+    g.students.push(...list);
+    G.assignClasses();
+    r.result = { line: r.line, count: n, pass: pv.pass, capacity: pv.capacity, attract: pv.attract };
+    g.history.recruit = g.history.recruit || [];
+    g.history.recruit.push({ year, line: r.line, count: n, pass: pv.pass, attract: pv.attract, capacity: pv.capacity });
+    G.addLog(`${year}年录取完成：达线 ${pv.pass} 人，实际录取 ${n} 人（分数线 ${r.line}）`, "success");
+    if (n === 0) G.addLog("今年没有招到学生，学校将难以为继", "danger");
+    // 学位不足导致达线学生转校
+    const cap = G.studentCapacity();
+    if (pv.pass > n && n >= cap) {
+      const over = pv.pass - n;
+      G.addLog(`学位有限，约 ${over} 名达线学生转入其他学校`, "warn");
+      g.announcements.unshift({ day: g.time.day, t: "学位紧张", c: `今年达线 ${pv.pass} 人，受容量限制仅录取 ${n} 人，其余学生转入其他学校。` });
+      if (g.announcements.length > 20) g.announcements.length = 20;
+    }
+  };
+
+  // 在校人数超过容量时触发转校
+  G.enforceCapacity = function () {
+    const g = G.game;
+    const cap = G.studentCapacity();
+    const active = g.students.filter((s) => s.status !== "毕业" && s.status !== "退学" && s.status !== "转校");
+    if (active.length <= cap) return;
+    const over = active.length - cap;
+    active.sort((a, b) => (a.total || 0) - (b.total || 0));
+    const removed = active.slice(0, over);
+    const ids = new Set(removed.map((s) => s.id));
+    g.students = g.students.filter((s) => !ids.has(s.id));
+    G.addLog(`学位与床位不足，${over} 名学生转入其他学校`, "warn");
+    g.announcements.unshift({ day: g.time.day, t: "转校通知", c: `因容量限制，${over} 名学生办理转校。` });
+    if (g.announcements.length > 20) g.announcements.length = 20;
+  };
+
+  G.assignClasses = function () {
+    const g = G.game;
+    const cap = G.classCapacity();
+    if (cap <= 0) return;
+    const targetSize = g.policies.classSize || 45;
+    // 只给在读/休学/请假的学生分班，按年级
+    for (let grade = 1; grade <= 3; grade++) {
+      const stu = g.students.filter((s) => s.grade === grade && s.status !== "毕业" && s.status !== "退学");
+      const need = Math.ceil(stu.length / targetSize);
+      const maxCls = Math.floor(cap / 3);
+      const nCls = Math.min(need, Math.max(1, maxCls));
+      stu.sort((a, b) => b.total - a.total);
+      for (let i = 0; i < stu.length; i++) {
+        const ci = Math.min(nCls - 1, Math.floor((i / stu.length) * nCls));
+        stu[i].cls = grade * 100 + ci + 1;
+      }
+    }
+  };
+
+  // ---------- 考试与活动 ----------
+  G.checkExamsAndActivities = function (day, year, m, d) {
+    const g = G.game;
+    for (const e of g.policies.exams || []) {
+      if (!e.enabled) continue;
+      if (e.month === m && e.day === d) G.runExam(e, year, m, d);
+    }
+    if (g.policies.jointExam && g.policies.jointExam.enabled) {
+      const je = g.policies.jointExam;
+      if (je.month === m && je.day === d) G.runJointExam(je, year);
+    }
+    for (const a of g.policies.activities || []) {
+      if (a.startDay === day || (a.day === m + "-" + d)) {
+        g._activityBoost = (g._activityBoost || 0) + (a.boost || 8);
+        G.addLog(`校园活动「${a.name}」开始`, "success");
+        g.announcements.unshift({ day, t: `校园活动：${a.name}`, c: a.desc || "全校师生共同参与，氛围热烈。" });
+      }
+    }
+  };
+
+  G.runExam = function (exam, year, m, d) {
+    const g = G.game;
+    const active = g.students.filter((s) => s.status === "在读");
+    let sum = 0;
+    for (const s of active) {
+      const noise = G.gauss(0, 0.03 * (exam.difficulty || 1));
+      sum += s.total * (1 + noise) * (s.psych < 30 ? 0.95 : 1);
+    }
+    const avg = active.length ? sum / active.length : 0;
+    g.history.exams = g.history.exams || [];
+    g.history.exams.push({ year, month: m, day: d, name: exam.name, avg: Math.round(avg), count: active.length, difficulty: exam.difficulty });
+    if (g.history.exams.length > 80) g.history.exams.shift();
+    for (const s of active) s.stress = G.clamp(s.stress + (exam.difficulty || 1) * 3, 0, 100);
+    G.addLog(`${exam.name}结束，全校平均 ${Math.round(avg)} 分`, "info");
+    // 3 天后公布各年段排名
+    g.pendingRanks = g.pendingRanks || [];
+    g.pendingRanks.push({ due: d + 3 > G.daysInMonth(year, m) ? G.dayFromDate(year, m, d) + 3 : G.dayFromDate(year, m, d + 3), year, month: m, day: d, name: exam.name });
+  };
+
+  G.generateExamRank = function (rec) {
+    const g = G.game;
+    const data = { year: rec.year, month: rec.month, day: rec.day, name: rec.name, grades: {} };
+    for (let grade = 1; grade <= 3; grade++) {
+      const list = g.students
+        .filter((s) => s.grade === grade && s.status !== "毕业" && s.status !== "退学")
+        .map((s) => {
+          const scores = {};
+          for (const sub of (s.subj || G.SUBJECTS)) scores[sub] = Math.round((s.sc[sub] || 0) * 10) / 10;
+          return { id: s.id, name: s.name, cls: s.cls, total: Math.round(s.total * 10) / 10, scores };
+        })
+        .sort((a, b) => b.total - a.total);
+      data.grades[grade] = list;
+    }
+    g.history.examRanks = g.history.examRanks || [];
+    g.history.examRanks.push(data);
+    if (g.history.examRanks.length > 6) g.history.examRanks.shift();
+    G.addLog(`${rec.name}成绩公布，各年段排名已生成`, "info");
+  };
+
+  G.runJointExam = function (je, year) {
+    const g = G.game;
+    const active = g.students.filter((s) => s.status === "在读");
+    if (!active.length) return;
+    const avg = active.reduce((a, s) => a + s.total, 0) / active.length;
+    // 估算省级排名
+    const provScale = 500000;
+    const est = G.clamp(avg / 750, 0, 1);
+    const rank = Math.max(1, Math.round(provScale * (1 - Math.pow(est, 0.6))));
+    g.history.joint = g.history.joint || [];
+    g.history.joint.push({ year, avg: Math.round(avg), rank, outOf: provScale });
+    if (g.history.joint.length > 30) g.history.joint.shift();
+    for (const s of active) s.stress = G.clamp(s.stress + 5, 0, 100);
+    G.addLog(`${year}年校外联考结束，平均 ${Math.round(avg)} 分，省内约第 ${rank} 名`, "info");
+  };
+
+  // ---------- 时间推进 ----------
+  G.advanceMinutes = function (mins) {
+    const g = G.game;
+    if (!g) return;
+    const t = g.time;
+    t.acc = (t.acc || 0) + mins;
+    let whole = Math.floor(t.acc);
+    t.acc -= whole;
+    let guard = 0;
+    while (whole > 0 && guard < 4000) {
+      guard++;
+      const remain = DAY_MIN - t.minute;
+      if (whole >= remain) {
+        whole -= remain;
+        t.minute = 0;
+        t.minuteFloat = 0;
+        t.day++;
+        G.onNewDay(t.day);
+        if (t.day > G.dayFromDate(2050, 6, 30)) { t.day = G.dayFromDate(2050, 6, 30); g.time.paused = true; G.onGameEnd(); break; }
+      } else {
+        t.minute += whole;
+        whole = 0;
+      }
+    }
+  };
+
+  G.onGameEnd = function () {
+    G.addLog("五十年的办学历程结束，学校成为了一段传奇。", "success");
+    if (G.showGameEnd) G.showGameEnd();
+  };
+
+  G.startLoop = function () {
+    if (G._timer) return;
+    G._last = performance.now();
+    G._timer = setInterval(() => {
+      const now = performance.now();
+      let dt = Math.min(800, now - G._last);
+      G._last = now;
+      if (!G.game || G.game.time.paused) return;
+      const mul = Math.pow(2, G.game.time.speedIndex);
+      G.advanceMinutes((dt / 1000) * mul);
+    }, 100);
+  };
+})();

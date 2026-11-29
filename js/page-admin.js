@@ -1,0 +1,832 @@
+/* 页面：设施 / 教学计划 / 事件 / 关于 */
+(function () {
+  const G = window.G;
+
+  // ---------- 设施 ----------
+  G.pages.facilities = {
+    title: "校园建设",
+    desc: "升级教学设施，改善办学条件",
+    render() {
+      const g = G.game;
+      const active = g.students.filter(s => s.status !== "毕业" && s.status !== "退学").length;
+      const cards = G.FACILITY_ORDER.map(key => {
+        const def = G.FACILITIES[key];
+        const lv = g.facilities[key] || 0;
+        const nextLv = lv + 1;
+        const canUp = nextLv <= def.max;
+        const cost = canUp ? def.cost[nextLv] : 0;
+        const cap = def.cap[lv] || 0;
+        const nextCap = canUp ? def.cap[nextLv] : cap;
+        return `<div class="card" style="margin-bottom:12px">
+          <h2><span style="font-size:18px">${def.icon}</span> ${def.name} <span class="r">等级 ${lv} / ${def.max}</span></h2>
+          <div class="hint" style="margin-bottom:8px">${def.desc}</div>
+          <div class="kv"><span class="k">当前容量</span><span class="v">${cap || "未建设"}</span></div>
+          <div class="kv"><span class="k">效果</span><span class="v">${def.effect}</span></div>
+          <div class="kv"><span class="k">年维护费</span><span class="v">${def.upkeep[lv] || 0} 万元</span></div>
+          ${canUp ? `<div class="btn-row" style="margin-top:10px">
+            <button class="btn sm" data-act="buildFacility" data-key="${key}" ${g.money < cost ? "disabled" : ""}>${lv === 0 ? "建设" : "升级"}至 ${nextLv} 级（${cost} 万元）</button>
+            <span class="mini">容量 ${cap} → ${nextCap}</span>
+          </div>` : `<div class="mini" style="margin-top:10px">已达最高等级</div>`}
+        </div>`;
+      });
+      return `
+        <div class="grid g4" style="margin-bottom:14px">
+          <div class="stat-box"><div class="v">${G.classCapacity()}</div><div class="l">班级容量</div><div class="sub">每班约 ${g.policies.classSize} 人</div></div>
+          <div class="stat-box"><div class="v">${G.studentCapacity()}</div><div class="l">学生容量</div><div class="sub">现有 ${active} 人</div></div>
+          <div class="stat-box"><div class="v">${G.dormCapacity()}</div><div class="l">宿舍床位</div></div>
+          <div class="stat-box"><div class="v">${G.fmtMoney(g.money * 10000)}</div><div class="l">可用资金</div></div>
+        </div>
+        <div class="grid g2">${cards.join("")}</div>`;
+    },
+  };
+
+  G.actions.buildFacility = function (el) {
+    const g = G.game;
+    const key = el.dataset.key;
+    const def = G.FACILITIES[key];
+    const lv = g.facilities[key] || 0;
+    const nl = lv + 1;
+    if (nl > def.max) return;
+    const cost = def.cost[nl];
+    if (g.money < cost) { G.toast("资金不足"); return; }
+    G.confirm(`花费 ${cost} 万元将${def.name}升级到 ${nl} 级？`, () => {
+      g.money -= cost;
+      g.facilities[key] = nl;
+      G.addLog(`${def.name}升级至 ${nl} 级`, "success");
+      G.toast(`${def.name}升级完成`);
+      G.refreshView();
+    });
+  };
+
+  // ---------- 教学计划 ----------
+  G._planTab = "schedule";
+  const TT_SUBJECTS = ["语文", "数学", "英语", "物理", "化学", "生物", "政治", "历史", "地理", "体育", "自习", "休息", "班会", "音乐", "美术"];
+
+  G._rankSel = null;
+  G._rankGrade = 1;
+  G._rankBy = "total";
+
+  function rankCard() {
+    const g = G.game;
+    const ranks = g.history.examRanks || [];
+    if (!ranks.length) {
+      return `<div class="card"><h2>校内排名</h2><div class="empty">考试结束 3 天后将公布各年段排名</div></div>`;
+    }
+    let idx = G._rankSel == null ? ranks.length - 1 : G._rankSel;
+    idx = Math.min(Math.max(0, idx), ranks.length - 1);
+    const rec = ranks[idx];
+    const grade = G._rankGrade || 1;
+    const list = rec.grades[grade] || [];
+    const by = G._rankBy || "total";
+    const sorted = by === "total" ? list.slice() : list.slice().sort((a, b) => (b.scores[by] || 0) - (a.scores[by] || 0));
+    const subs = (list[0] && Object.keys(list[0].scores)) || G.SUBJECTS;
+    return `<div class="card">
+      <h2>校内排名 <span class="r">${rec.year}年${rec.month}月${rec.day}日 · ${G.esc(rec.name)}</span></h2>
+      <div class="row" style="margin-bottom:10px;gap:8px">
+        <select data-change="rankSel">
+          ${ranks.map((r, i) => `<option value="${i}" ${i === idx ? "selected" : ""}>${r.year}年${r.month}月 · ${G.esc(r.name)}</option>`).join("")}
+        </select>
+        <div class="map-tabs" style="margin:0">
+          ${[1, 2, 3].map(gr => `<button class="${grade === gr ? "active" : ""}" data-act="rankGrade" data-g="${gr}">高${["一", "二", "三"][gr - 1]}</button>`).join("")}
+        </div>
+        <select data-change="rankBy">
+          <option value="total" ${by === "total" ? "selected" : ""}>按总分</option>
+          ${subs.map(su => `<option value="${su}" ${by === su ? "selected" : ""}>按${su}</option>`).join("")}
+        </select>
+        <span class="hint">共 ${list.length} 人</span>
+      </div>
+      <div class="tbl-wrap" style="max-height:420px;overflow-y:auto">
+        <table class="tbl">
+          <thead><tr><th>名次</th><th>姓名</th><th>班级</th><th>${by === "total" ? "总分" : by}</th><th>总分</th></tr></thead>
+          <tbody>${sorted.slice(0, 200).map((r, i) => `<tr>
+            <td>${i + 1}</td>
+            <td>${G.esc(r.name)}</td>
+            <td>${r.cls || "—"}</td>
+            <td class="mono">${by === "total" ? r.total.toFixed(1) : (r.scores[by] || 0).toFixed(1)}</td>
+            <td class="mono">${r.total.toFixed(1)}</td>
+          </tr>`).join("")}</tbody>
+        </table>
+      </div>
+    </div>`;
+  }
+
+  G._ttTarget = "all";
+  function ttOf(target) {
+    const p = G.game.policies;
+    if (target === "all") return p.timetable;
+    if (!p.classTimetables) p.classTimetables = {};
+    if (!p.classTimetables[target]) p.classTimetables[target] = G.deepCopy(p.timetable);
+    return p.classTimetables[target];
+  }
+
+  function minsToHM(m) {
+    return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
+  }
+  function hmToMins(s) {
+    const [h, m] = s.split(":").map(Number);
+    return h * 60 + m;
+  }
+
+  G.pages.plan = {
+    title: "教学计划",
+    desc: "作息、课程表、考试、活动、节假日与联考",
+    render() {
+      const g = G.game;
+      const tab = G._planTab;
+      const tabs = [
+        ["schedule", "作息时间"], ["boarding", "住宿制度"], ["timetable", "课程表"], ["exams", "考试"],
+        ["activities", "校园活动"], ["holidays", "节假日"], ["joint", "校外联考"],
+      ];
+      return `
+        <div class="tabs">${tabs.map(([k, n]) => `<div class="tab ${tab === k ? "active" : ""}" data-act="planTab" data-t="${k}">${n}</div>`).join("")}</div>
+        ${this["tab_" + tab] ? this["tab_" + tab]() : ""}`;
+    },
+    tab_schedule() {
+      const sch = G.game.policies.schedule;
+      const study = G.studyMinutes();
+      return `<div class="card">
+        <h2>作息时间表 <span class="r">每日学习 ${Math.floor(study / 60)} 小时 ${study % 60} 分</span></h2>
+        <div class="hint" style="margin-bottom:10px">学习时间越长，成绩成长越快，但学生压力越大，心理与健康状况会下降。</div>
+        <div class="tbl-wrap"><table class="tbl">
+          <thead><tr><th>时段</th><th>开始</th><th>结束</th><th></th></tr></thead>
+          <tbody>${sch.map((s, i) => `<tr>
+            <td><input type="text" value="${G.esc(s.name)}" data-change="schName" data-i="${i}" style="width:110px"></td>
+            <td><input type="time" value="${minsToHM(s.start)}" data-change="schStart" data-i="${i}"></td>
+            <td><input type="time" value="${minsToHM(s.end)}" data-change="schEnd" data-i="${i}"></td>
+            <td><button class="btn sm red" data-act="schDel" data-i="${i}">删除</button></td>
+          </tr>`).join("")}</tbody>
+        </table></div>
+        <div class="btn-row" style="margin-top:10px"><button class="btn ghost sm" data-act="schAdd">添加时段</button></div>
+      </div>`;
+    },
+    tab_boarding() {
+      const g = G.game;
+      const p = g.policies;
+      const mode = p.boarding || "mixed";
+      const typeDef = G.BOARDING_TYPES.find((t) => t.k === mode) || G.BOARDING_TYPES[1];
+      const boardStudents = g.students.filter((s) => s.status !== "毕业" && s.status !== "转校" && s.boarding).length;
+      const sch = p.boardingSchedule || [];
+      const bStudy = G.scheduleStudyMinutes(sch);
+      const minsToHM = (m) => String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
+      return `<div class="card">
+        <h2>学校制度</h2>
+        <div class="row">
+          <label class="fld" style="flex:1"><span>住宿制度</span>
+            <select data-change="boardingType">
+              ${G.BOARDING_TYPES.map((t) => `<option value="${t.k}" ${mode === t.k ? "selected" : ""}>${t.n}</option>`).join("")}
+            </select>
+          </label>
+        </div>
+        <div class="hint" style="margin-top:8px">${typeDef.desc} 住宿生只有在周末和节假日可以离校。</div>
+        <div class="grid g3" style="margin-top:10px">
+          <div class="stat-box"><div class="v">${boardStudents}</div><div class="l">当前住宿生</div></div>
+          <div class="stat-box"><div class="v">${G.dormCapacity()}</div><div class="l">宿舍床位</div></div>
+          <div class="stat-box"><div class="v">${G.studentCapacity()}</div><div class="l">学校总容量</div><div class="sub">教学楼 ${G.classCapacity()} 班 × ${p.classSize || 64} 人</div></div>
+        </div>
+      </div>
+      <div class="card">
+        <h2>住宿生作息 <span class="r">每日学习 ${Math.floor(bStudy / 60)} 小时 ${bStudy % 60} 分</span></h2>
+        <div class="hint" style="margin-bottom:10px">住宿生有独立的作息表，包含起床、早操与就寝等住宿安排。学习时间越长，成绩成长越快，但压力也越大。</div>
+        <div class="tbl-wrap"><table class="tbl">
+          <thead><tr><th>时段</th><th>开始</th><th>结束</th><th></th></tr></thead>
+          <tbody>${sch.map((x, i) => `<tr>
+            <td><input type="text" value="${G.esc(x.name)}" data-change="bschName" data-i="${i}" style="width:110px"></td>
+            <td><input type="time" value="${minsToHM(x.start)}" data-change="bschStart" data-i="${i}"></td>
+            <td><input type="time" value="${minsToHM(x.end)}" data-change="bschEnd" data-i="${i}"></td>
+            <td><button class="btn sm red" data-act="bschDel" data-i="${i}">删除</button></td>
+          </tr>`).join("")}</tbody>
+        </table></div>
+        <div class="btn-row" style="margin-top:10px"><button class="btn ghost sm" data-act="bschAdd">添加时段</button></div>
+      </div>`;
+    },
+    tab_timetable() {
+      const g = G.game;
+      const classes = Array.from(new Set(g.students.filter(s => s.status !== "毕业" && s.cls).map(s => s.cls))).sort();
+      if (G._ttTarget !== "all" && !classes.includes(+G._ttTarget)) G._ttTarget = "all";
+      const tt = ttOf(G._ttTarget);
+      const days = ["周一", "周二", "周三", "周四", "周五"];
+      const len = tt.week[0].length;
+      const cell = (dayArr, di, ci) => `<select data-change="ttCell" data-d="${di}" data-c="${ci}" style="min-width:64px">
+        ${TT_SUBJECTS.map(s => `<option value="${s}" ${dayArr[ci] === s ? "selected" : ""}>${s}</option>`).join("")}
+      </select>`;
+      const quota = g.policies.weeklyQuota || {};
+      const totalQ = Object.values(quota).reduce((a, b) => a + (+b || 0), 0);
+      const perDay = g.policies.classesPerDay || Math.max(1, Math.ceil(totalQ / 5));
+      return `<div class="card">
+        <h2>每周课时要求 <span class="r">每周共 ${totalQ} 节 · 每天 ${perDay} 节</span></h2>
+        <div class="hint" style="margin-bottom:8px">填写每科每周至少的节数，点击生成后系统会把课程随机分布到周一至周五，未要求的格子以自习填充。生成结果仍可手动修改。</div>
+        <div class="grid g4">
+          ${Object.keys(quota).map(k => `<label class="fld"><span>${k}</span><input type="number" min="0" max="30" value="${quota[k]}" data-change="quotaChange" data-k="${k}"></label>`).join("")}
+        </div>
+        <div class="row" style="margin-top:10px">
+          <label class="fld"><span>每天节数</span><input type="number" min="1" max="16" value="${perDay}" data-change="perDayChange"></label>
+          <button class="btn" data-act="genTimetable">按课时要求随机生成课表</button>
+          <span class="hint">生成对象：${G._ttTarget === "all" ? "全校统一课表" : G._ttTarget + " 班"}</span>
+        </div>
+      </div>
+      <div class="card">
+        <h2>课程表 <span class="r">每天 ${len} 节</span></h2>
+        <div class="row" style="margin-bottom:10px">
+          <label class="fld"><span>编辑对象</span>
+            <select data-change="ttTarget">
+              <option value="all" ${G._ttTarget === "all" ? "selected" : ""}>全校统一</option>
+              ${classes.map(c => `<option value="${c}" ${+G._ttTarget === c ? "selected" : ""}>${c} 班（高${["一","二","三"][Math.floor(c/100)-1] || ""}）</option>`).join("")}
+            </select>
+          </label>
+          <div class="hint" style="max-width:420px">可分别为每个班级设置课程表；新班级默认继承全校课表。课程数量可自由增减。</div>
+        </div>
+        <div class="tbl-wrap"><table class="tbl">
+          <thead><tr><th>星期</th>${Array.from({ length: len }, (_, i) => `<th>第${i + 1}节</th>`).join("")}</tr></thead>
+          <tbody>
+            ${days.map((d, di) => `<tr><td><b>${d}</b></td>${tt.week[di].map((_, ci) => `<td>${cell(tt.week[di], di, ci)}</td>`).join("")}</tr>`).join("")}
+            <tr><td><b>周六</b></td>${tt.saturday.map((_, ci) => `<td>${cell(tt.saturday, 5, ci)}</td>`).join("")}</tr>
+            <tr><td><b>周日</b></td>${tt.sunday.map((_, ci) => `<td>${cell(tt.sunday, 6, ci)}</td>`).join("")}</tr>
+          </tbody>
+        </table></div>
+        <div class="btn-row" style="margin-top:10px">
+          <button class="btn ghost sm" data-act="ttAddCol">增加一节课</button>
+          <button class="btn ghost sm" data-act="ttDelCol">减少一节课</button>
+          ${G._ttTarget !== "all" ? `<button class="btn ghost sm" data-act="ttReset">恢复为全校课表</button>` : ""}
+        </div>
+      </div>`;
+    },
+    tab_exams() {
+      const g = G.game;
+      return `<div class="card">
+        <h2>校内考试 <span class="r">${g.policies.exams.length} 场</span></h2>
+        <div class="hint" style="margin-bottom:10px">考试难度越高，学生压力越大，但也能更真实地检验学习成果。考试结束 3 天后公布年段排名。</div>
+        <div class="tbl-wrap"><table class="tbl">
+          <thead><tr><th>名称</th><th>日期</th><th>难度</th><th>启用</th><th></th></tr></thead>
+          <tbody>${g.policies.exams.map((e, i) => `<tr>
+            <td><input type="text" value="${G.esc(e.name)}" data-change="examName" data-i="${i}" style="width:150px"></td>
+            <td><input type="number" value="${e.month}" min="1" max="12" data-change="examMonth" data-i="${i}" style="width:52px"> 月
+                <input type="number" value="${e.day}" min="1" max="31" data-change="examDay" data-i="${i}" style="width:52px"> 日</td>
+            <td><input type="number" value="${e.difficulty}" min="0.8" max="1.3" step="0.05" data-change="examDiff" data-i="${i}" style="width:64px"></td>
+            <td><input type="checkbox" ${e.enabled ? "checked" : ""} data-change="examEnabled" data-i="${i}"></td>
+            <td><button class="btn sm red" data-act="examDel" data-i="${i}">删除</button></td>
+          </tr>`).join("")}</tbody>
+        </table></div>
+        <div class="btn-row" style="margin-top:10px"><button class="btn ghost sm" data-act="examAdd">添加考试</button></div>
+      </div>
+      ${rankCard()}
+      <div class="card">
+        <h2>考试记录 <span class="r">${(g.history.exams || []).length} 次</span></h2>
+        ${(g.history.exams || []).slice().reverse().slice(0, 12).map(e => `<div class="kv"><span class="k">${e.year}年${e.month}月${e.day}日 · ${G.esc(e.name)}</span><span class="v">平均 ${e.avg} 分（${e.count} 人）</span></div>`).join("") || `<div class="empty">暂无考试记录</div>`}
+      </div>`;
+    },
+    tab_activities() {
+      const g = G.game;
+      const acts = g.policies.activities || [];
+      return `<div class="card">
+        <h2>校园活动 <span class="r">${acts.length} 项</span></h2>
+        <div class="hint" style="margin-bottom:10px">举办活动可以缓解学生压力、提升心理状态，但会占用部分教学时间。时间精确到分钟。</div>
+        ${acts.length ? `<div class="tbl-wrap"><table class="tbl">
+          <thead><tr><th>名称</th><th>类型</th><th>时间</th><th>时长</th><th></th></tr></thead>
+          <tbody>${acts.map((a, i) => {
+            const t = G.dateFromDay(a.startDay || 0);
+            return `<tr>
+              <td>${G.esc(a.name)}</td><td>${G.esc(a.type || "活动")}</td>
+              <td>${t.y}年${t.m}月${t.d}日 ${G.fmtClock(a.startMinute || 480)}</td>
+              <td>${a.duration || 120} 分钟</td>
+              <td><button class="btn sm red" data-act="actDel" data-i="${i}">删除</button></td>
+            </tr>`;
+          }).join("")}</tbody>
+        </table></div>` : `<div class="empty">还没有安排校园活动</div>`}
+        <div class="btn-row" style="margin-top:10px"><button class="btn" data-act="actAdd">安排新活动</button></div>
+      </div>`;
+    },
+    tab_holidays() {
+      const g = G.game;
+      const p = g.policies;
+      const weekType = (p.weekSchedule && p.weekSchedule.type) || "weekly_double";
+      const ml = p.monthlyLeave || { enabled: false, md: 28, mh: 16, days: 2, hours: 0 };
+      const rows = G.HOLIDAY_TEMPLATES.map(tpl => {
+        const c = p.holidays[tpl.key] || {};
+        const lunar = tpl.type === "lunar";
+        return `<tr>
+          <td><b>${tpl.name}</b>${tpl.type === "range" ? ` <span class="mini">${tpl.note}</span>` : ""}</td>
+          <td><input type="checkbox" ${c.enabled ? "checked" : ""} data-change="holToggle" data-k="${tpl.key}"></td>
+          <td>${lunar && c.auto ? `<span class="pill purple">农历自动</span>` : `
+            <input type="number" min="1" max="12" value="${c.sm || 1}" data-change="holField" data-k="${tpl.key}" data-f="sm" style="width:52px"> 月
+            <input type="number" min="1" max="31" value="${c.sd || 1}" data-change="holField" data-k="${tpl.key}" data-f="sd" style="width:52px"> 日
+            <input type="number" min="0" max="23" value="${c.sh || 0}" data-change="holField" data-k="${tpl.key}" data-f="sh" style="width:52px"> 时`}</td>
+          <td><input type="number" min="0" max="60" value="${c.days || 0}" data-change="holField" data-k="${tpl.key}" data-f="days" style="width:56px"> 天
+              <input type="number" min="0" max="23" value="${c.hours || 0}" data-change="holField" data-k="${tpl.key}" data-f="hours" style="width:52px"> 时</td>
+          <td>${lunar ? `<label class="checkline"><input type="checkbox" ${c.auto ? "checked" : ""} data-change="holAuto" data-k="${tpl.key}"> 按农历</label>` : ""}</td>
+        </tr>`;
+      }).join("");
+      const customs = (p.customHolidays || []).map(c => `<tr>
+        <td><input type="text" value="${G.esc(c.name)}" data-change="customField" data-id="${c.id}" data-f="name" style="width:120px"></td>
+        <td><input type="checkbox" ${c.enabled ? "checked" : ""} data-change="customField" data-id="${c.id}" data-f="enabled"></td>
+        <td><input type="number" min="1" max="12" value="${c.sm}" data-change="customField" data-id="${c.id}" data-f="sm" style="width:52px"> 月
+            <input type="number" min="1" max="31" value="${c.sd}" data-change="customField" data-id="${c.id}" data-f="sd" style="width:52px"> 日
+            <input type="number" min="0" max="23" value="${c.sh || 0}" data-change="customField" data-id="${c.id}" data-f="sh" style="width:52px"> 时</td>
+        <td><input type="number" min="0" max="60" value="${c.days || 0}" data-change="customField" data-id="${c.id}" data-f="days" style="width:56px"> 天
+            <input type="number" min="0" max="23" value="${c.hours || 0}" data-change="customField" data-id="${c.id}" data-f="hours" style="width:52px"> 时</td>
+        <td><button class="btn sm red" data-act="customDel" data-id="${c.id}">删除</button></td>
+      </tr>`).join("");
+      return `<div class="card">
+        <h2>周休制度</h2>
+        <div class="row">
+          <label class="fld" style="flex:1"><span>休息方式</span>
+            <select data-change="weekType">
+              ${G.WEEK_TYPES.map(t => `<option value="${t.k}" ${weekType === t.k ? "selected" : ""}>${t.n}</option>`).join("")}
+            </select>
+          </label>
+        </div>
+        <div class="hint" style="margin-top:8px">放假前一天晚上不上晚自习。相关安排会显示在教学楼大屏和学校公告栏。</div>
+      </div>
+
+      <div class="card">
+        <h2>月假</h2>
+        <div class="row">
+          <label class="checkline"><input type="checkbox" ${ml.enabled ? "checked" : ""} data-change="mlEnabled"> 每月放假</label>
+          <label class="fld"><span>每月起始</span>
+            <div class="row"><input type="number" min="1" max="31" value="${ml.md}" data-change="mlField" data-f="md" style="width:56px"> 日
+            <input type="number" min="0" max="23" value="${ml.mh}" data-change="mlField" data-f="mh" style="width:52px"> 时</div>
+          </label>
+          <label class="fld"><span>放假时长</span>
+            <div class="row"><input type="number" min="0" max="10" value="${ml.days}" data-change="mlField" data-f="days" style="width:56px"> 天
+            <input type="number" min="0" max="23" value="${ml.hours}" data-change="mlField" data-f="hours" style="width:52px"> 时</div>
+          </label>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>法定节假日 <span class="r">可自由调整起止时间</span></h2>
+        <div class="tbl-wrap"><table class="tbl">
+          <thead><tr><th>假期</th><th>启用</th><th>开始时间</th><th>持续时长</th><th>农历</th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table></div>
+      </div>
+
+      <div class="card">
+        <h2>自定义假期 <span class="r">${(p.customHolidays || []).length} 个</span></h2>
+        <div class="tbl-wrap"><table class="tbl">
+          <thead><tr><th>名称</th><th>启用</th><th>开始时间</th><th>持续时长</th><th></th></tr></thead>
+          <tbody>${customs || `<tr><td colspan="5" class="empty">还没有自定义假期</td></tr>`}</tbody>
+        </table></div>
+        <div class="btn-row" style="margin-top:10px"><button class="btn ghost sm" data-act="customAdd">添加自定义假期</button></div>
+      </div>`;
+    },
+    tab_joint() {
+      const g = G.game;
+      const je = g.policies.jointExam;
+      const hist = (g.history.joint || []).slice().reverse();
+      return `<div class="card">
+        <h2>校外联考</h2>
+        <div class="hint" style="margin-bottom:10px">参加跨校联考可以了解学校在全省的位置，但会增加学生压力。</div>
+        <label class="checkline" style="margin-bottom:12px"><input type="checkbox" ${je.enabled ? "checked" : ""} data-change="jeEnabled"> 参加校外联考</label>
+        <div class="row">
+          <label class="fld"><span>考试月份</span><input type="number" value="${je.month}" min="1" max="12" data-change="jeMonth" style="width:70px"></label>
+          <label class="fld"><span>考试日期</span><input type="number" value="${je.day}" min="1" max="31" data-change="jeDay" style="width:70px"></label>
+          <label class="fld"><span>难度</span><input type="number" value="${je.difficulty}" min="0.8" max="1.4" step="0.05" data-change="jeDiff" style="width:70px"></label>
+        </div>
+      </div>
+      <div class="card">
+        <h2>联考记录 <span class="r">${hist.length} 次</span></h2>
+        ${hist.length ? hist.slice(0, 10).map(h => `<div class="kv"><span class="k">${h.year} 年</span><span class="v">平均 ${h.avg} 分 · 全省约第 ${h.rank} 名</span></div>`).join("") : `<div class="empty">暂无联考记录</div>`}
+      </div>`;
+    },
+  };
+
+  G.actions.planTab = function (el) { G._planTab = el.dataset.t; G.refreshView(); };
+
+  G.actions.boardingType = function (el) {
+    G.game.policies.boarding = el.value;
+    if (el.value === "full") G.enforceCapacity();
+    G.refreshView();
+  };
+  G.actions.bschName = function (el) { G.game.policies.boardingSchedule[+el.dataset.i].name = el.value; };
+  G.actions.bschStart = function (el) { G.game.policies.boardingSchedule[+el.dataset.i].start = hmToMins(el.value); G.refreshView(); };
+  G.actions.bschEnd = function (el) { G.game.policies.boardingSchedule[+el.dataset.i].end = hmToMins(el.value); G.refreshView(); };
+  G.actions.bschDel = function (el) { G.game.policies.boardingSchedule.splice(+el.dataset.i, 1); G.refreshView(); };
+  G.actions.bschAdd = function () {
+    const s = G.game.policies.boardingSchedule;
+    const last = s[s.length - 1] || { end: 480 };
+    s.push({ name: "新时段", start: last.end, end: last.end + 45 });
+    G.refreshView();
+  };
+
+  // 作息
+  G.actions.schName = function (el) { G.game.policies.schedule[+el.dataset.i].name = el.value; };
+  G.actions.schStart = function (el) { G.game.policies.schedule[+el.dataset.i].start = hmToMins(el.value); G.refreshView(); };
+  G.actions.schEnd = function (el) { G.game.policies.schedule[+el.dataset.i].end = hmToMins(el.value); G.refreshView(); };
+  G.actions.schDel = function (el) { G.game.policies.schedule.splice(+el.dataset.i, 1); G.refreshView(); };
+  G.actions.schAdd = function () {
+    const s = G.game.policies.schedule;
+    const last = s[s.length - 1] || { start: 480, end: 525 };
+    s.push({ name: "新时段", start: last.end, end: last.end + 45 });
+    G.refreshView();
+  };
+
+  // 课表
+  G.actions.quotaChange = function (el) {
+    G.game.policies.weeklyQuota[el.dataset.k] = G.clamp(+el.value || 0, 0, 30);
+  };
+  G.actions.perDayChange = function (el) {
+    G.game.policies.classesPerDay = G.clamp(+el.value || 1, 1, 16);
+    G.refreshView();
+  };
+  G.actions.genTimetable = function () {
+    const g = G.game;
+    const quota = g.policies.weeklyQuota || {};
+    const days = 5;
+    let total = 0;
+    for (const k in quota) total += Math.max(0, +quota[k] || 0);
+    let perDay = g.policies.classesPerDay || Math.max(1, Math.ceil(total / days));
+    perDay = Math.max(G.clamp(perDay, 1, 16), Math.ceil(total / days));
+    perDay = G.clamp(perDay, 1, 16);
+    g.policies.classesPerDay = perDay;
+
+    const remaining = {};
+    for (const k in quota) remaining[k] = Math.max(0, +quota[k] || 0);
+    const capOf = (k) => Math.max(1, Math.ceil((+quota[k] || 0) / days));
+
+    const grid = Array.from({ length: days }, () => []);
+    for (let d = 0; d < days; d++) {
+      const dayCount = {};
+      for (let slot = 0; slot < perDay; slot++) {
+        let cands = Object.keys(remaining).filter(k => remaining[k] > 0 && (dayCount[k] || 0) < capOf(k));
+        if (!cands.length) {
+          // 若严格约束下无可选，优先取剩余多且当天最少的科目
+          cands = Object.keys(remaining).filter(k => remaining[k] > 0);
+          if (cands.length) {
+            cands.sort((a, b) => (dayCount[a] || 0) - (dayCount[b] || 0) || remaining[b] - remaining[a]);
+            cands = cands.slice(0, Math.max(1, Math.ceil(cands.length / 2)));
+          }
+        }
+        if (!cands.length) { grid[d].push("自习"); continue; }
+        // 按剩余数量加权随机
+        const weights = cands.map(k => remaining[k]);
+        const sum = weights.reduce((a, b) => a + b, 0);
+        let r = Math.random() * sum;
+        let pick = cands[cands.length - 1];
+        for (let i = 0; i < cands.length; i++) {
+          r -= weights[i];
+          if (r <= 0) { pick = cands[i]; break; }
+        }
+        grid[d].push(pick);
+        remaining[pick]--;
+        dayCount[pick] = (dayCount[pick] || 0) + 1;
+      }
+      grid[d] = G.shuffle(grid[d]);
+    }
+
+    const tt = ttOf(G._ttTarget);
+    tt.week = grid;
+    tt.saturday = Array.from({ length: perDay }, () => "自习");
+    tt.sunday = Array.from({ length: perDay }, () => "休息");
+    // 检查未能排完的课时
+    let left = 0;
+    for (const k in remaining) left += remaining[k];
+    G.toast(`已生成课表：每天 ${perDay} 节${left > 0 ? `，仍有 ${left} 节课时未排入` : ""}`);
+    G.refreshView();
+  };
+
+  G.actions.rankSel = function (el) { G._rankSel = +el.value; G.refreshView(); };
+  G.actions.rankGrade = function (el) { G._rankGrade = +el.dataset.g; G._rankSel = null; G.refreshView(); };
+  G.actions.rankBy = function (el) { G._rankBy = el.value; G.refreshView(); };
+
+  G.actions.ttTarget = function (el) {
+    G._ttTarget = el.value;
+    G.refreshView();
+  };
+  G.actions.ttReset = function () {
+    if (G._ttTarget !== "all" && G.game.policies.classTimetables) {
+      delete G.game.policies.classTimetables[G._ttTarget];
+    }
+    G.refreshView();
+  };
+  G.actions.ttCell = function (el) {
+    const tt = ttOf(G._ttTarget);
+    const d = +el.dataset.d, c = +el.dataset.c;
+    const arr = d < 5 ? tt.week[d] : d === 5 ? tt.saturday : tt.sunday;
+    arr[c] = el.value;
+  };
+  G.actions.ttAddCol = function () {
+    const tt = ttOf(G._ttTarget);
+    tt.week.forEach(a => a.push("自习"));
+    tt.saturday.push("自习"); tt.sunday.push("休息");
+    G.refreshView();
+  };
+  G.actions.ttDelCol = function () {
+    const tt = ttOf(G._ttTarget);
+    if (tt.week[0].length <= 1) return;
+    tt.week.forEach(a => a.pop());
+    tt.saturday.pop(); tt.sunday.pop();
+    G.refreshView();
+  };
+
+  // 考试
+  G.actions.examName = function (el) { G.game.policies.exams[+el.dataset.i].name = el.value; };
+  G.actions.examMonth = function (el) { G.game.policies.exams[+el.dataset.i].month = G.clamp(+el.value, 1, 12); };
+  G.actions.examDay = function (el) { G.game.policies.exams[+el.dataset.i].day = G.clamp(+el.value, 1, 31); };
+  G.actions.examDiff = function (el) { G.game.policies.exams[+el.dataset.i].difficulty = +el.value; };
+  G.actions.examEnabled = function (el) { G.game.policies.exams[+el.dataset.i].enabled = el.checked; };
+  G.actions.examDel = function (el) { G.game.policies.exams.splice(+el.dataset.i, 1); G.refreshView(); };
+  G.actions.examAdd = function () {
+    G.modal({
+      title: "添加考试",
+      html: `<div class="row">
+        <label class="fld"><span>名称</span><input type="text" id="ex-name" value="月考"></label>
+        <label class="fld"><span>月份</span><input type="number" id="ex-m" value="10" min="1" max="12"></label>
+        <label class="fld"><span>日期</span><input type="number" id="ex-d" value="15" min="1" max="31"></label>
+        <label class="fld"><span>难度</span><input type="number" id="ex-diff" value="1.0" step="0.05" min="0.8" max="1.3"></label>
+      </div>`,
+      buttons: [
+        { label: "取消", cls: "ghost" },
+        { label: "添加", cls: "green", onClick: (body) => {
+          G.game.policies.exams.push({
+            id: G.uid("ex"), name: body.querySelector("#ex-name").value || "月考",
+            month: G.clamp(+body.querySelector("#ex-m").value, 1, 12),
+            day: G.clamp(+body.querySelector("#ex-d").value, 1, 31),
+            difficulty: +body.querySelector("#ex-diff").value || 1, enabled: true,
+          });
+          G.refreshView();
+        } },
+      ],
+    });
+  };
+
+  // 活动
+  G.actions.actDel = function (el) { G.game.policies.activities.splice(+el.dataset.i, 1); G.refreshView(); };
+  G.actions.actAdd = function () {
+    const t = G.dateFromDay(G.game.time.day);
+    G.modal({
+      title: "安排校园活动",
+      html: `<div class="row">
+        <label class="fld" style="flex:1"><span>活动名称</span><input type="text" id="ac-name" value="秋季运动会"></label>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <label class="fld"><span>类型</span><select id="ac-type">
+          <option>运动会</option><option>艺术节</option><option>球类比赛</option><option>合唱节</option>
+          <option>科技节</option><option>成人礼</option><option>社团展示</option><option>其他</option>
+        </select></label>
+        <label class="fld"><span>日期</span><input type="date" id="ac-date" value="${t.y}-${String(t.m).padStart(2, "0")}-${String(t.d).padStart(2, "0")}"></label>
+        <label class="fld"><span>开始时间</span><input type="time" id="ac-time" value="08:00"></label>
+        <label class="fld"><span>时长(分钟)</span><input type="number" id="ac-dur" value="360" min="30" max="1440" step="30"></label>
+      </div>
+      <div class="hint" style="margin-top:8px">活动能显著缓解压力，提升心理状态。</div>`,
+      buttons: [
+        { label: "取消", cls: "ghost" },
+        { label: "安排", cls: "green", onClick: (body) => {
+          const dstr = body.querySelector("#ac-date").value;
+          if (!dstr) return;
+          const [y, m, d] = dstr.split("-").map(Number);
+          G.game.policies.activities.push({
+            id: G.uid("ac"),
+            name: body.querySelector("#ac-name").value || "校园活动",
+            type: body.querySelector("#ac-type").value,
+            startDay: G.dayFromDate(y, m, d),
+            startMinute: hmToMins(body.querySelector("#ac-time").value || "08:00"),
+            duration: +body.querySelector("#ac-dur").value || 120,
+            boost: 10,
+          });
+          G.addLog(`安排了校园活动「${body.querySelector("#ac-name").value}」`, "info");
+          G.refreshView();
+        } },
+      ],
+    });
+  };
+
+  // 节假日
+  G.actions.weekType = function (el) { G.game.policies.weekSchedule.type = el.value; G._holCache = null; };
+  G.actions.mlEnabled = function (el) { G.game.policies.monthlyLeave.enabled = el.checked; G._holCache = null; };
+  G.actions.mlField = function (el) {
+    const ml = G.game.policies.monthlyLeave;
+    const f = el.dataset.f;
+    ml[f] = G.clamp(+el.value || 0, 0, f === "md" ? 31 : f === "mh" ? 23 : 23);
+    G._holCache = null;
+  };
+  G.actions.holToggle = function (el) { G.game.policies.holidays[el.dataset.k].enabled = el.checked; G._holCache = null; };
+  G.actions.holField = function (el) {
+    const c = G.game.policies.holidays[el.dataset.k];
+    const f = el.dataset.f;
+    c[f] = G.clamp(+el.value || 0, 0, f === "sm" ? 12 : f === "sd" ? 31 : f === "sh" ? 23 : f === "days" ? 60 : 23);
+    if (f === "sm" || f === "sd") c.auto = false;
+    G._holCache = null;
+  };
+  G.actions.holAuto = function (el) { G.game.policies.holidays[el.dataset.k].auto = el.checked; G._holCache = null; G.refreshView(); };
+  G.actions.customDel = function (el) {
+    G.game.policies.customHolidays = G.game.policies.customHolidays.filter(c => c.id !== el.dataset.id);
+    G._holCache = null;
+    G.refreshView();
+  };
+  G.actions.customField = function (el) {
+    const c = G.game.policies.customHolidays.find(x => x.id === el.dataset.id);
+    if (!c) return;
+    const f = el.dataset.f;
+    if (f === "name") c.name = el.value;
+    else if (f === "enabled") c.enabled = el.checked;
+    else c[f] = G.clamp(+el.value || 0, 0, f === "sm" ? 12 : f === "sd" ? 31 : f === "sh" ? 23 : f === "days" ? 60 : 23);
+    G._holCache = null;
+  };
+  G.actions.customAdd = function () {
+    const t = G.dateFromDay(G.game.time.day);
+    G.modal({
+      title: "添加自定义假期",
+      html: `<div class="row">
+        <label class="fld" style="flex:1"><span>假期名称</span><input type="text" id="ch-name" value="校园文化日" maxlength="20"></label>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <label class="fld"><span>开始</span><div class="row">
+          <input type="number" id="ch-sm" value="${t.m}" min="1" max="12" style="width:56px"> 月
+          <input type="number" id="ch-sd" value="${t.d}" min="1" max="31" style="width:56px"> 日
+          <input type="number" id="ch-sh" value="0" min="0" max="23" style="width:56px"> 时</div></label>
+        <label class="fld"><span>时长</span><div class="row">
+          <input type="number" id="ch-days" value="1" min="0" max="60" style="width:56px"> 天
+          <input type="number" id="ch-hours" value="0" min="0" max="23" style="width:56px"> 时</div></label>
+      </div>`,
+      buttons: [
+        { label: "取消", cls: "ghost" },
+        { label: "添加", cls: "green", onClick: (body) => {
+          G.game.policies.customHolidays = G.game.policies.customHolidays || [];
+          G.game.policies.customHolidays.push({
+            id: G.uid("ch"),
+            name: body.querySelector("#ch-name").value.trim() || "自定义假期",
+            enabled: true,
+            sm: G.clamp(+body.querySelector("#ch-sm").value, 1, 12),
+            sd: G.clamp(+body.querySelector("#ch-sd").value, 1, 31),
+            sh: G.clamp(+body.querySelector("#ch-sh").value, 0, 23),
+            days: G.clamp(+body.querySelector("#ch-days").value, 0, 60),
+            hours: G.clamp(+body.querySelector("#ch-hours").value, 0, 23),
+          });
+          G._holCache = null;
+          G.refreshView();
+        } },
+      ],
+    });
+  };
+
+  // 联考
+  G.actions.jeEnabled = function (el) { G.game.policies.jointExam.enabled = el.checked; };
+  G.actions.jeMonth = function (el) { G.game.policies.jointExam.month = G.clamp(+el.value, 1, 12); };
+  G.actions.jeDay = function (el) { G.game.policies.jointExam.day = G.clamp(+el.value, 1, 31); };
+  G.actions.jeDiff = function (el) { G.game.policies.jointExam.difficulty = +el.value; };
+
+  // ---------- 事件 ----------
+  G.pages.events = {
+    title: "校园事件",
+    desc: "随机事件与学校日志",
+    render() {
+      const g = G.game;
+      const evs = (g.eventHistory || []).slice(0, 40);
+      const logs = g.logs.slice(0, 80);
+      return `
+        <div class="card">
+          <h2>事件记录 <span class="r">${(g.eventHistory || []).length} 条</span></h2>
+          ${evs.length ? evs.map(e => `<div class="kv"><span class="k" style="flex:0 0 100px">${G.monthDay(e.day)}</span><span class="v" style="text-align:right;font-weight:400;font-size:12.5px"><b>${G.esc(e.title)}</b> · ${G.esc(e.choice)}<br><span class="mini">${G.esc(e.result)}</span></span></div>`).join("") : `<div class="empty">还没有发生过事件</div>`}
+        </div>
+        <div class="card">
+          <h2>学校日志 <span class="r">最近 ${logs.length} 条</span></h2>
+          <div style="max-height:480px;overflow-y:auto">
+            ${logs.map(l => `<div class="kv"><span class="k" style="flex:0 0 96px">${G.monthDay(l.t)} ${G.fmtClock(l.m)}</span><span class="v" style="text-align:right;font-weight:400;font-size:12.5px">${G.esc(l.text)}</span></div>`).join("")}
+          </div>
+        </div>`;
+    },
+  };
+
+  // ---------- 关于 ----------
+  G.UPDATES = [
+    {
+      v: "1.0.3",
+      date: "本次更新",
+      items: [
+        "运动会报名人数完善：系统会自动补足，确保至少 100 名学生参赛（学生不足 100 时全员参加），并在报名名单中显示总人数",
+        "扩大办学规模：教学楼最高 48 个班、每班 64 人，宿舍楼最高 3072 个床位，三个年段合计上限 3072 人；学位不足时，超出部分学生触发“转校”事件",
+        "新增学校住宿制度：可选全走读、走宿混校、全住宿；住宿生拥有独立作息表（含起床、早操、就寝），只有周末和节假日可以离校",
+      ],
+    },
+    {
+      v: "1.0.2",
+      date: "本次更新",
+      items: [
+        "新增休假安排：可选择每周双休/单休、每两周双休/单休，可设置每月月假（精确到小时），支持自由调整所有法定节假日与寒暑假时间，并可添加自定义假期；放假前一天不上晚自习，通知显示在教学楼大屏与学校公告栏",
+        "新增校园广播站（2005 年起）：每学期招聘 6 名高一广播员，下午大课间可点歌，底部悬浮显示歌名、点歌人与播放进度，每首间隔 3 秒，上课前 2 分钟截断",
+        "新增校园艺术节（2005 年起）：自由编辑节目、顺序与主持人，不设比赛，结束当晚不上晚自习；2015 年后可网络直播提升声誉",
+        "新增校运动会（2005 年起）：14 个项目自由选择，赛前一个月各班报名，前三名获金银铜牌与证书，4-8 名获证书，破校记录获特别证书；按年段生成奖牌榜与班级奖，并评选体育道德风尚奖",
+      ],
+    },
+    {
+      v: "1.0.1",
+      date: "本次更新",
+      items: [
+        "新增校内排名：每次考试（高考除外）结束 3 天后公布各年段排名，可按总分或任意单科排序",
+        "课程表支持按「每周课时要求」随机生成：可自定义每科每周节数与每天节数，课程随机分布且不重复堆叠，生成后仍可逐格手动修改",
+        "修正重要事件时间：非典持续 2002-11-16 至 2003-07-05（停课 2003-03-01 至 05-01）；新冠持续 2019-12-30 至 2023-01-08（停课 2020-03-01 至 06-01，期间在家网课、效率下降）",
+        "2003 年起高考提前至 6 月 7 日；2003 年与 2022 年使用备用卷，难度最高，考生分数相应降低",
+        "新增复读机制：高考后部分学生会选择复读，回到同科的高三班级再读一年，成绩可能上升也可能下降",
+        "整体界面改为浅黄色书本暖色调",
+      ],
+    },
+    {
+      v: "1.0.0",
+      date: "初版",
+      items: [
+        "从全国县级行政区中选择立校地点，自定义校名（可选地名前缀）",
+        "2000 年 7 月 1 日开局，2050 年 6 月 30 日结束，时间自动推进，可 2 的幂次倍速",
+        "完整的设施建设与校园管理：教学楼、宿舍、食堂、实验楼、图书馆、体育馆、运动场、艺术楼、医务室、心理咨询室",
+        "完整的学生名单与管理系统：成绩、选科、心理与健康状态、休学与请假",
+        "完整的教师、后勤与领导班子系统，支持一键招齐与岗位指派",
+        "地图功能：本县、地级市、本省、全国四级地图，展示其他学校分布",
+        "分省高考分数线（2001-2050，已补齐与预测），2025 年起区分历史/物理类",
+        "多类型随机事件，结合历年重大时事与节日，影响后续发展",
+        "高考报考结果：展示全部 985 录取学生（姓名、性别、选科、大学、专业），并汇总一本与本科人数",
+        "县级、市级、省级、国家级排行榜，按一本率排名",
+        "自定义作息时间、课程表、考试时间与难度、校园活动、节假日与校外联考",
+        "招生由中考分数线决定生源质量与数量，新学校需多年积累口碑",
+        "2003 年非典与 2020 年新冠疫情期间春夏停课；2020 年高考推迟至 7 月 7-9 日",
+        "2012 年起内蒙古自治区公办高中免收学费",
+      ],
+    },
+  ];
+
+  G.pages.about = {
+    title: "关于与更新",
+    desc: "版本、公告与存档",
+    render() {
+      const g = G.game;
+      return `
+        <div class="card">
+          <h2>${G.esc(g.cfg.name)} <span class="r">版本 v${G.VERSION}</span></h2>
+          <div class="kv"><span class="k">校址</span><span class="v">${g.cfg.prov} ${g.cfg.city === g.cfg.prov ? "" : g.cfg.city + " "}${g.cfg.county}</span></div>
+          <div class="kv"><span class="k">办学时间</span><span class="v">${G.fmtDate(g.time.day)}</span></div>
+          <div class="kv"><span class="k">学校声誉</span><span class="v">${Math.round(g.reputation)} · ${G.reputationLabel(g.reputation)}</span></div>
+          <div class="kv"><span class="k">资金</span><span class="v">${G.fmtMoney(g.money * 10000)} 元</span></div>
+        </div>
+        <div class="card">
+          <h2>存档管理</h2>
+          <div class="btn-row">
+            <button class="btn" data-act="saveGame">保存游戏</button>
+            <button class="btn ghost" data-act="exportSave">导出存档</button>
+            <button class="btn ghost" data-act="importSave">导入存档</button>
+            <button class="btn red" data-act="resetGame">重新开始</button>
+          </div>
+          <div class="hint" style="margin-top:8px">游戏会自动保存到本地浏览器。导出存档可备份为文件。</div>
+          <input type="file" id="import-file" accept=".json" style="display:none">
+        </div>
+        <div class="card">
+          <h2>更新公告</h2>
+          ${G.UPDATES.map(u => `<div style="margin-bottom:14px">
+            <div class="row between" style="margin-bottom:6px">
+              <b>v${u.v}</b><span class="mini">${u.date}</span>
+            </div>
+            <ul style="margin:0;padding-left:18px;color:var(--muted);font-size:12.5px;line-height:1.8">
+              ${u.items.map(i => `<li>${G.esc(i)}</li>`).join("")}
+            </ul>
+          </div>`).join("")}
+        </div>
+        <div class="card">
+          <h2>玩法提示</h2>
+          <ul style="margin:0;padding-left:18px;color:var(--muted);font-size:12.5px;line-height:1.9">
+            <li>开局时学校空无一人，请先到「教师」「后勤」一键招齐，再到「领导」指派管理岗位。</li>
+            <li>每年 7 月 1 日招生放线，7 月 15 日统计录取。分数线决定生源质量与数量。</li>
+            <li>高一第一学期九科同考，学期结束后选六科（语数英 + 3 门选考）。</li>
+            <li>学生学习压力过大会导致心理与健康恶化，心理抑郁后极难恢复，甚至休学。</li>
+            <li>每年 6 月 30 日高考放榜（2020 年为 7 月 23 日），同时展示排行榜。</li>
+            <li>新学校声誉低，生源与成绩需要多年积累，请耐心经营。</li>
+          </ul>
+        </div>`;
+    },
+  };
+
+  G.actions.exportSave = function () {
+    const data = JSON.stringify(G.game);
+    const blob = new Blob([data], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = G.game.cfg.name + "_存档.json";
+    a.click();
+  };
+  G.actions.importSave = function () {
+    const input = document.getElementById("import-file");
+    if (!input) return;
+    input.value = "";
+    input.onchange = () => {
+      const f = input.files[0];
+      if (!f) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const obj = JSON.parse(reader.result);
+          if (!obj.cfg || !obj.time) throw new Error("存档格式不正确");
+          G.game = obj;
+          G.saveGame(true);
+          G.refreshView();
+          G.toast("存档已导入");
+        } catch (e) {
+          G.toast("导入失败：" + e.message);
+        }
+      };
+      reader.readAsText(f);
+    };
+    input.click();
+  };
+  G.actions.resetGame = function () {
+    G.confirm("重新开始将删除当前进度，确定吗？", () => {
+      G.clearSave();
+      location.reload();
+    });
+  };
+})();

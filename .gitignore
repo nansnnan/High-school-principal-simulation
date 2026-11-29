@@ -1,0 +1,15 @@
+# 本地配置与附件
+.aicode/
+
+# 原始地理与统计素材（体积较大，仅保留转换后的游戏数据）
+data/*.dbf
+data/*.shp
+data/*.prj
+data/*.xlsx
+data/*.csv
+data/geo/
+*.zip
+
+# 临时文件
+.DS_Store
+*.log

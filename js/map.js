@@ -1,0 +1,206 @@
+/* 地图渲染：县 / 市 / 省 / 全国 */
+(function () {
+  const G = window.G;
+
+  const COLORS = {
+    bg: "#f4e7c9", land: "#f0e2c0", landAlt: "#e8d6ae", stroke: "#c2a67a",
+    strokeHi: "#a8844f", school: "#8a6a3a", player: "#b3452f", text: "#5a4a32",
+  };
+
+  function project(lon, lat, bbox, W, H, pad) {
+    const midLat = (bbox[1] + bbox[3]) / 2;
+    const kx = Math.cos((midLat * Math.PI) / 180) || 1;
+    const w = (bbox[2] - bbox[0]) * kx || 1;
+    const h = bbox[3] - bbox[1] || 1;
+    const s = Math.min((W - pad * 2) / w, (H - pad * 2) / h);
+    const ox = (W - w * s) / 2;
+    const oy = (H - h * s) / 2;
+    return [
+      ox + (lon - bbox[0]) * kx * s,
+      oy + (bbox[3] - lat) * s,
+    ];
+  }
+
+  function bboxOf(features) {
+    let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    for (const f of features) {
+      x0 = Math.min(x0, f.b[0]); y0 = Math.min(y0, f.b[1]);
+      x1 = Math.max(x1, f.b[2]); y1 = Math.max(y1, f.b[3]);
+    }
+    if (x0 > x1) return [73, 18, 135, 54];
+    return [x0, y0, x1, y1];
+  }
+
+  G.mapData = function (level) {
+    const g = G.game;
+    let features = [], schools = [], label = "";
+    if (level === "national") {
+      features = window.GEO.provinces;
+      schools = G.candidatePool("national");
+      label = "全国";
+    } else if (level === "prov") {
+      features = G.citiesOfProvince(g.cfg.provCode);
+      if (!features.length) features = G.countiesOfProvince(g.cfg.provCode);
+      schools = G.candidatePool("prov");
+      label = g.cfg.prov;
+    } else if (level === "city") {
+      features = G.countiesOfCity(g.cfg.cityCode);
+      schools = G.candidatePool("city");
+      label = g.cfg.city;
+    } else {
+      features = window.GEO.counties.filter((c) => c.code === g.cfg.countyCode);
+      schools = G.candidatePool("county");
+      label = g.cfg.county;
+    }
+    return { features, schools, label, level };
+  };
+
+  function pointOf(school, f) {
+    const rnd = G.seeded("pt" + school.id);
+    const cx = f && f.c ? f.c[0] : school.x || 105;
+    const cy = f && f.c ? f.c[1] : school.y || 35;
+    const span = f && f.b ? Math.min(f.b[2] - f.b[0], f.b[3] - f.b[1]) * 0.35 : 0.15;
+    return [cx + (rnd() - 0.5) * span, cy + (rnd() - 0.5) * span];
+  }
+
+  G.renderMap = function (canvas, level, onPick) {
+    if (!canvas || !window.GEO || !G.game) return;
+    const dpr = window.devicePixelRatio || 1;
+    const rect = canvas.getBoundingClientRect();
+    const W = Math.max(240, rect.width);
+    const H = Math.max(240, rect.height || 420);
+    canvas.width = W * dpr;
+    canvas.height = H * dpr;
+    const ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+
+    const { features, schools, label } = G.mapData(level);
+    if (!features.length) {
+      ctx.fillStyle = COLORS.text;
+      ctx.font = "13px sans-serif";
+      ctx.fillText("暂无地图数据", 16, 30);
+      return;
+    }
+    const bbox = bboxOf(features);
+    const pad = 24;
+
+    // 背景网格
+    ctx.fillStyle = COLORS.bg;
+    ctx.fillRect(0, 0, W, H);
+
+    // 绘制区域
+    let idx = 0;
+    for (const f of features) {
+      ctx.beginPath();
+      for (const flat of f.g) {
+        const n = flat.length / 2;
+        for (let i = 0; i < n; i++) {
+          const p = project(flat[i * 2], flat[i * 2 + 1], bbox, W, H, pad);
+          if (i === 0) ctx.moveTo(p[0], p[1]);
+          else ctx.lineTo(p[0], p[1]);
+        }
+        ctx.closePath();
+      }
+      ctx.fillStyle = idx % 2 ? COLORS.landAlt : COLORS.land;
+      ctx.fill("evenodd");
+      ctx.strokeStyle = COLORS.stroke;
+      ctx.lineWidth = 0.8;
+      ctx.stroke();
+      idx++;
+    }
+
+    // 学校点
+    const hits = [];
+    const fmap = {};
+    for (const f of features) {
+      if (f.code) fmap[f.code] = f;
+      // counties 按 code 匹配学校 countyCode
+    }
+    const featBySchool = (s) => {
+      if (s.countyCode && fmap[s.countyCode]) return fmap[s.countyCode];
+      if (s.cityCode && fmap[s.cityCode]) return fmap[s.cityCode];
+      if (s.provCode && fmap[s.provCode]) return fmap[s.provCode];
+      return null;
+    };
+
+    const showLabels = schools.length <= 40;
+    for (const s of schools) {
+      const f = featBySchool(s);
+      const [lon, lat] = pointOf(s, f);
+      const p = project(lon, lat, bbox, W, H, pad);
+      const isPlayer = false;
+      ctx.beginPath();
+      ctx.arc(p[0], p[1], 2.6, 0, Math.PI * 2);
+      ctx.fillStyle = COLORS.school;
+      ctx.fill();
+      hits.push({ x: p[0], y: p[1], school: s, player: isPlayer });
+      if (showLabels && s.level === "county") {
+        ctx.fillStyle = "rgba(90,74,50,0.8)";
+        ctx.font = "9px sans-serif";
+        ctx.fillText(s.name, p[0] + 4, p[1] - 3);
+      }
+    }
+
+    // 玩家学校
+    const playerFeat = level === "county"
+      ? window.GEO.counties.find((c) => c.code === G.game.cfg.countyCode)
+      : level === "city"
+        ? window.GEO.counties.find((c) => c.code === G.game.cfg.countyCode)
+        : level === "prov"
+          ? G.findCity(G.game.cfg.cityCode)
+          : G.findProvince(G.game.cfg.provCode);
+    if (playerFeat) {
+      const [lon, lat] = G.game._mapPin || playerFeat.c;
+      const p = project(lon, lat, bbox, W, H, pad);
+      drawStar(ctx, p[0], p[1], 7, COLORS.player);
+      ctx.fillStyle = COLORS.player;
+      ctx.font = "bold 11px sans-serif";
+      ctx.fillText(G.game.cfg.name, p[0] + 9, p[1] + 3);
+      hits.push({ x: p[0], y: p[1], player: true, school: { name: G.game.cfg.name, level: "player" } });
+    }
+
+    // 标题
+    ctx.fillStyle = COLORS.text;
+    ctx.font = "12px sans-serif";
+    ctx.fillText(label + " · 共 " + schools.length + " 所其他学校", 10, 18);
+
+    // 图例
+    ctx.fillStyle = COLORS.player;
+    ctx.fillText("★ 本校", W - 70, 18);
+
+    canvas._hits = hits;
+    canvas._bbox = bbox;
+    canvas._size = [W, H, pad];
+    if (onPick) {
+      canvas.onclick = (e) => {
+        const rect2 = canvas.getBoundingClientRect();
+        const mx = e.clientX - rect2.left, my = e.clientY - rect2.top;
+        let best = null, bd = 18;
+        for (const h of hits) {
+          const d = Math.hypot(h.x - mx, h.y - my);
+          if (d < bd) { bd = d; best = h; }
+        }
+        if (best) onPick(best);
+      };
+    }
+  };
+
+  function drawStar(ctx, cx, cy, r, color) {
+    ctx.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const ang = -Math.PI / 2 + (i * Math.PI) / 5;
+      const rr = i % 2 === 0 ? r : r * 0.45;
+      const x = cx + Math.cos(ang) * rr;
+      const y = cy + Math.sin(ang) * rr;
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.closePath();
+    ctx.fillStyle = color;
+    ctx.fill();
+    ctx.strokeStyle = "rgba(90,70,40,0.55)";
+    ctx.lineWidth = 0.8;
+    ctx.stroke();
+  }
+})();
