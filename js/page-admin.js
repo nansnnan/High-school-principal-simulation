@@ -485,35 +485,53 @@
   };
   function buildTimetable(quota, perDay) {
     const days = 5;
-    const remaining = {};
-    for (const k in quota) remaining[k] = Math.max(0, +quota[k] || 0);
-    const capOf = (k) => Math.max(1, Math.ceil((+quota[k] || 0) / days));
-    const grid = Array.from({ length: days }, () => []);
-    for (let d = 0; d < days; d++) {
-      const dayCount = {};
-      for (let slot = 0; slot < perDay; slot++) {
-        let cands = Object.keys(remaining).filter(k => remaining[k] > 0 && (dayCount[k] || 0) < capOf(k));
-        if (!cands.length) {
-          cands = Object.keys(remaining).filter(k => remaining[k] > 0);
-          if (cands.length) {
-            cands.sort((a, b) => (dayCount[a] || 0) - (dayCount[b] || 0) || remaining[b] - remaining[a]);
-            cands = cands.slice(0, Math.max(1, Math.ceil(cands.length / 2)));
-          }
+    const grid = Array.from({ length: days }, () => Array(perDay).fill(null));
+    const backStart = Math.max(0, perDay - 3); // 下午第七节起（每天最后 3 节）
+    let selfStudy = Math.max(0, +quota["自习"] || 0);
+    // 自习优先排到每天下午第七~九节，并逐日分散
+    while (selfStudy > 0) {
+      let placed = false;
+      for (let d = 0; d < days && selfStudy > 0; d++) {
+        for (let s = perDay - 1; s >= backStart; s--) {
+          if (grid[d][s] === null) { grid[d][s] = "自习"; selfStudy--; placed = true; break; }
         }
-        if (!cands.length) { grid[d].push("自习"); continue; }
-        const weights = cands.map(k => remaining[k]);
-        const sum = weights.reduce((a, b) => a + b, 0);
-        let r = Math.random() * sum;
-        let pick = cands[cands.length - 1];
-        for (let i = 0; i < cands.length; i++) {
-          r -= weights[i];
-          if (r <= 0) { pick = cands[i]; break; }
-        }
-        grid[d].push(pick);
-        remaining[pick]--;
-        dayCount[pick] = (dayCount[pick] || 0) + 1;
       }
-      grid[d] = G.shuffle(grid[d]);
+      if (!placed) break;
+    }
+    // 后排已满时，剩下的自习放到前排
+    while (selfStudy > 0) {
+      let placed = false;
+      for (let d = 0; d < days && selfStudy > 0; d++) {
+        for (let s = 0; s < backStart; s++) {
+          if (grid[d][s] === null) { grid[d][s] = "自习"; selfStudy--; placed = true; break; }
+        }
+      }
+      if (!placed) break;
+    }
+    // 其余科目填充剩余空位
+    const remaining = {};
+    for (const k in quota) if (k !== "自习") remaining[k] = Math.max(0, +quota[k] || 0);
+    const capOf = (k) => Math.max(1, Math.ceil((+quota[k] || 0) / days));
+    const dayCount = Array.from({ length: days }, () => ({}));
+    const slots = [];
+    for (let s = 0; s < perDay; s++) for (let d = 0; d < days; d++) if (grid[d][s] === null) slots.push([d, s]);
+    for (const [d, s] of slots) {
+      let cands = Object.keys(remaining).filter(k => remaining[k] > 0 && (dayCount[d][k] || 0) < capOf(k));
+      if (!cands.length) cands = Object.keys(remaining).filter(k => remaining[k] > 0);
+      if (!cands.length) { grid[d][s] = "自习"; continue; }
+      const weights = cands.map(k => remaining[k]);
+      const sum = weights.reduce((a, b) => a + b, 0);
+      let r = Math.random() * sum;
+      let pick = cands[cands.length - 1];
+      for (let i = 0; i < cands.length; i++) { r -= weights[i]; if (r <= 0) { pick = cands[i]; break; } }
+      grid[d][s] = pick;
+      remaining[pick]--;
+      dayCount[d][pick] = (dayCount[d][pick] || 0) + 1;
+    }
+    // 每天上午/下午前段课程顺序打乱
+    for (let d = 0; d < days; d++) {
+      const vals = G.shuffle(grid[d].slice(0, backStart));
+      for (let i = 0; i < backStart; i++) grid[d][i] = vals[i];
     }
     return {
       week: grid,
@@ -794,6 +812,14 @@
 
   // ---------- 关于 ----------
   G.UPDATES = [
+    {
+      v: "1.0.7",
+      date: "本次更新",
+      items: [
+        "分班规则调整：每个班人数控制在 40～50 人（学生过少时按实际分配），教学楼最高 64 个班，总容量保持 3072 人",
+        "随机排课优化：自习尽量安排到每天下午第七～九节，并分散到各天，避免集中",
+      ],
+    },
     {
       v: "1.0.6",
       date: "本次更新",

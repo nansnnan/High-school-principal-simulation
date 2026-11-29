@@ -166,7 +166,7 @@
     // 压力
     const studyHours = studyMin / 60;
     const gradePressure = grade >= 3 ? 18 : grade === 2 ? 8 : 2;
-    const crowd = Math.max(0, ctx.classSize - 45) * 0.5;
+    const crowd = Math.max(0, ctx.classSize - 50) * 0.6;
     const examP = ctx.examPressure;
     let target = 35 + gradePressure + (studyHours - 8) * 6 + crowd + examP - ctx.relaxBonus;
     // 住宿生封闭管理，压力略高

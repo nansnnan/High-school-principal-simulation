@@ -3,7 +3,7 @@
   const G = window.G;
   const SAVE_KEY = "principal_sim_save_v1";
   G.SAVE_KEY = SAVE_KEY;
-  G.VERSION = "1.0.6";
+  G.VERSION = "1.0.7";
 
   G.newGame = function (opts) {
     // opts: {province, city, county, provCode, cityCode, countyCode, name, usePrefix}
@@ -129,7 +129,7 @@
         { name: "晚自习", start: 1120, end: 1320 },
         { name: "就寝", start: 1350, end: 1380 },
       ],
-      classSize: 64,
+      classSize: 48,
     };
   };
 
@@ -195,7 +195,7 @@
       if (!def.boardingSchedule) def.boardingSchedule = [];
       if (!g.policies.boarding) g.policies.boarding = "mixed";
       if (!g.policies.boardingSchedule) g.policies.boardingSchedule = def.boardingSchedule;
-      if (g.policies.classSize === 45) g.policies.classSize = 64;
+      if (!g.policies.classSize || g.policies.classSize > 50) g.policies.classSize = 48;
       if (!g.history.recruit) g.history.recruit = [];
       if (!g.history.rank) g.history.rank = [];
       return g;
@@ -248,7 +248,7 @@
     return G.FACILITIES.classroom.cap[lv] || 0;
   };
   G.studentCapacity = function () {
-    const classCap = G.classCapacity() * (G.game.policies.classSize || 64);
+    const classCap = G.classCapacity() * (G.game.policies.classSize || 48);
     const boarding = G.game.policies.boarding || "mixed";
     if (boarding === "day") return classCap;
     const dorm = G.dormCapacity();

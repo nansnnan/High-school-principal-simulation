@@ -465,13 +465,15 @@
     const g = G.game;
     const cap = G.classCapacity();
     if (cap <= 0) return;
-    const targetSize = g.policies.classSize || 45;
-    // 只给在读/休学/请假的学生分班，按年级
+    const targetSize = g.policies.classSize || 48;
+    // 只给在读/休学/请假的学生分班，按年级；每班控制在 40~50 人
     for (let grade = 1; grade <= 3; grade++) {
       const stu = g.students.filter((s) => s.grade === grade && s.status !== "毕业" && s.status !== "退学");
-      const need = Math.ceil(stu.length / targetSize);
-      const maxCls = Math.floor(cap / 3);
-      const nCls = Math.min(need, Math.max(1, maxCls));
+      const maxCls = Math.max(1, Math.floor(cap / 3));
+      // 以每班不超过 50 人确定班级数，人数足够时自然落在 40~50 之间
+      let nCls = Math.ceil(stu.length / 50);
+      nCls = Math.min(nCls, maxCls);
+      nCls = Math.max(1, nCls);
       stu.sort((a, b) => b.total - a.total);
       for (let i = 0; i < stu.length; i++) {
         const ci = Math.min(nCls - 1, Math.floor((i / stu.length) * nCls));
