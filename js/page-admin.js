@@ -143,38 +143,52 @@
     },
     tab_schedule() {
       const g = G.game;
+      const p = g.policies;
       const minsToHM = (m) => String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
-      const table = (sch, prefix) => `<div class="tbl-wrap"><table class="tbl">
-        <thead><tr><th>时段</th><th>开始</th><th>结束</th><th></th></tr></thead>
-        <tbody>${sch.map((x, i) => `<tr>
-          <td><input type="text" value="${G.esc(x.name)}" data-change="${prefix}Name" data-i="${i}" style="width:110px"></td>
-          <td><input type="time" value="${minsToHM(x.start)}" data-change="${prefix}Start" data-i="${i}"></td>
-          <td><input type="time" value="${minsToHM(x.end)}" data-change="${prefix}End" data-i="${i}"></td>
-          <td><button class="btn sm red" data-act="${prefix}Del" data-i="${i}">删除</button></td>
-        </tr>`).join("")}</tbody>
-      </table></div>
-      <div class="btn-row" style="margin-top:8px"><button class="btn ghost sm" data-act="${prefix}Add">添加时段</button></div>`;
-      const daySch = g.policies.schedule || [];
-      const boardSch = g.policies.boardingSchedule || [];
+      const daySch = p.schedule || [];
+      const boardSch = p.boardingSchedule || [];
+      // 合并为同一张时间栏：同名时段视为共用，住宿生独有的单独标注
+      const map = new Map();
+      for (const x of daySch) map.set(x.name, { name: x.name, start: x.start, end: x.end, inDay: true, inBoard: false, sample: x });
+      for (const x of boardSch) {
+        if (map.has(x.name)) map.get(x.name).inBoard = true;
+        else map.set(x.name, { name: x.name, start: x.start, end: x.end, inDay: false, inBoard: true, sample: x });
+      }
+      const list = Array.from(map.values()).sort((a, b) => a.start - b.start);
       const dayMin = G.scheduleStudyMinutes(daySch);
       const boardMin = G.scheduleStudyMinutes(boardSch);
-      const mode = g.policies.boarding || "mixed";
+      const mode = p.boarding || "mixed";
+      const rows = list.map((x) => {
+        const scope = x.inDay && x.inBoard ? "both" : x.inDay ? "day" : "board";
+        const tag = scope === "both" ? `<span class="pill green">通用</span>` : scope === "board" ? `<span class="pill purple">住宿生专用</span>` : `<span class="pill">走读</span>`;
+        return `<tr>
+          <td><input type="text" value="${G.esc(x.name)}" data-change="schMergeField" data-f="name" data-name="${G.esc(x.name)}" data-scope="${scope}" style="width:110px"></td>
+          <td><input type="time" value="${minsToHM(x.start)}" data-change="schMergeField" data-f="start" data-name="${G.esc(x.name)}" data-scope="${scope}"></td>
+          <td><input type="time" value="${minsToHM(x.end)}" data-change="schMergeField" data-f="end" data-name="${G.esc(x.name)}" data-scope="${scope}"></td>
+          <td>${tag}</td>
+          <td><button class="btn sm red" data-act="schMergeDel" data-name="${G.esc(x.name)}" data-scope="${scope}">删除</button></td>
+        </tr>`;
+      }).join("");
       return `<div class="card">
-        <h2>作息时间表 <span class="r">走读生与住宿生分开设置</span></h2>
-        <div class="hint" style="margin-bottom:6px">同一页面内分别设置两套作息：走读生放学回家；住宿生住校，包含起床、早操、晚自习与就寝。</div>
-
-        <div class="sch-section">
-          <div class="sch-title"><b>走读生作息</b><span class="mini">每日学习 ${Math.floor(dayMin / 60)} 小时 ${dayMin % 60} 分</span></div>
-          <div class="hint" style="margin-bottom:8px">走读生每天到校上课、放学回家，此作息不包含早操与就寝。</div>
-          ${table(daySch, "sch")}
+        <h2>作息时间表 <span class="r">走读生与住宿生共用一张表</span></h2>
+        <div class="hint" style="margin-bottom:8px">上课、课间、午休等时段为走读与住宿共用；右侧标注「住宿生专用」的时段只对住宿生生效。当前住宿制度：${({day:"全走读",mixed:"走宿混校",full:"全住宿"})[mode]}。</div>
+        <div class="row" style="margin-bottom:10px">
+          <span class="pill green">通用</span><span class="mini">走读与住宿共用</span>
+          <span class="pill purple">住宿生专用</span><span class="mini">仅住宿生</span>
         </div>
-
-        <div class="sch-section">
-          <div class="sch-title"><b>住宿生作息</b><span class="pill purple">住宿生专用</span><span class="mini">每日学习 ${Math.floor(boardMin / 60)} 小时 ${boardMin % 60} 分</span></div>
-          <div class="hint" style="margin-bottom:8px">住宿生住校，作息包含起床、早操、早自习、晚自习与就寝；只有周末和节假日可以离校。当前制度：${({day:"全走读",mixed:"走宿混校",full:"全住宿"})[mode]}。</div>
-          ${mode === "day" ? `<div class="hint" style="color:var(--orange);margin-bottom:8px">当前为全走读制度，住宿生作息暂不生效。</div>` : ""}
-          ${table(boardSch, "bsch")}
+        <div class="tbl-wrap"><table class="tbl">
+          <thead><tr><th>时段</th><th>开始</th><th>结束</th><th>适用</th><th></th></tr></thead>
+          <tbody>${rows || `<tr><td colspan="5" class="empty">暂无作息</td></tr>`}</tbody>
+        </table></div>
+        <div class="btn-row" style="margin-top:10px">
+          <button class="btn ghost sm" data-act="schMergeAdd" data-scope="day">添加通用时段</button>
+          <button class="btn ghost sm" data-act="schMergeAdd" data-scope="board">添加住宿生专用时段</button>
         </div>
+        <div class="grid g2" style="margin-top:10px">
+          <div class="stat-box"><div class="v">${Math.floor(dayMin / 60)} 时 ${dayMin % 60} 分</div><div class="l">走读生每日学习时长</div></div>
+          <div class="stat-box"><div class="v">${Math.floor(boardMin / 60)} 时 ${boardMin % 60} 分</div><div class="l">住宿生每日学习时长</div></div>
+        </div>
+        ${mode === "day" ? `<div class="hint" style="color:var(--orange);margin-top:8px">当前为全走读制度，住宿生专用时段暂不生效。</div>` : ""}
       </div>`;
     },
     tab_boarding() {
@@ -445,6 +459,51 @@
     if (el.value === "full") G.enforceCapacity();
     G.refreshView();
   };
+  function updateSched(list, oldName, field, val) {
+    for (const x of list) {
+      if (x.name !== oldName) continue;
+      if (field === "name") x.name = val;
+      else if (field === "start") x.start = hmToMins(val);
+      else if (field === "end") x.end = hmToMins(val);
+    }
+  }
+  G.actions.schMergeField = function (el) {
+    const p = G.game.policies;
+    const oldName = el.dataset.name;
+    const scope = el.dataset.scope;
+    const field = el.dataset.f;
+    const val = el.value;
+    if (!val) return;
+    if (scope !== "board") updateSched(p.schedule, oldName, field, val);
+    if (scope !== "day") updateSched(p.boardingSchedule, oldName, field, val);
+    // 名称修改时保持两套一致
+    if (field === "name" && scope === "both") {
+      updateSched(p.boardingSchedule, oldName, "name", val);
+    }
+    G.refreshView();
+  };
+  G.actions.schMergeDel = function (el) {
+    const p = G.game.policies;
+    const name = el.dataset.name;
+    const scope = el.dataset.scope;
+    if (scope !== "board") p.schedule = p.schedule.filter((x) => x.name !== name);
+    if (scope !== "day") p.boardingSchedule = p.boardingSchedule.filter((x) => x.name !== name);
+    G.refreshView();
+  };
+  G.actions.schMergeAdd = function (el) {
+    const p = G.game.policies;
+    if (el.dataset.scope === "board") {
+      const arr = p.boardingSchedule;
+      const last = arr[arr.length - 1] || { end: 480 };
+      arr.push({ name: "住宿时段", start: last.end, end: last.end + 30 });
+    } else {
+      const arr = p.schedule;
+      const last = arr[arr.length - 1] || { end: 480 };
+      arr.push({ name: "新时段", start: last.end, end: last.end + 45 });
+    }
+    G.refreshView();
+  };
+
   G.actions.bschName = function (el) { G.game.policies.boardingSchedule[+el.dataset.i].name = el.value; };
   G.actions.bschStart = function (el) { G.game.policies.boardingSchedule[+el.dataset.i].start = hmToMins(el.value); G.refreshView(); };
   G.actions.bschEnd = function (el) { G.game.policies.boardingSchedule[+el.dataset.i].end = hmToMins(el.value); G.refreshView(); };
@@ -812,6 +871,13 @@
 
   // ---------- 关于 ----------
   G.UPDATES = [
+    {
+      v: "1.0.9",
+      date: "本次更新",
+      items: [
+        "走读生与住宿生作息合并为同一张时间栏，上课、课间等时段共用，住宿生专属时段（如起床、早操、就寝）在右侧单独标注",
+      ],
+    },
     {
       v: "1.0.8",
       date: "本次更新",
