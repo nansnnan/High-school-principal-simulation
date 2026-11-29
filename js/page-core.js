@@ -41,6 +41,20 @@
     return todos;
   }
 
+  G.updateFeed = function () {
+    const el = document.getElementById("student-feed");
+    if (!el) {
+      if (G._feedTimer) { clearInterval(G._feedTimer); G._feedTimer = null; }
+      return;
+    }
+    const feed = (G.game.feed || []).slice(0, 30);
+    el.innerHTML = feed.length ? feed.map((f) => {
+      const hh = String(Math.floor(f.minute / 60)).padStart(2, "0");
+      const mm = String(f.minute % 60).padStart(2, "0");
+      return `<div class="feed-item"><span class="feed-time">${hh}:${mm}</span><span class="feed-dot ft-${f.type}"></span><span class="feed-text">${G.esc(f.text)}</span></div>`;
+    }).join("") : `<div class="empty">暂无动态，时间推进后这里会实时显示学生行为</div>`;
+  };
+
   G.pages.dashboard = {
     title: "校长办公室",
     desc: "学校运营总览",
@@ -104,6 +118,12 @@
       </div>
 
       <div class="card">
+        <h2>学生动态 <span class="r">实时</span></h2>
+        <div class="hint" style="margin-bottom:8px">按游戏时间实时滚动，展示学生在课堂、课间、食堂、宿舍等场景的行为。</div>
+        <div class="feed-list" id="student-feed"></div>
+      </div>
+
+      <div class="card">
         <h2>快速操作</h2>
         <div class="btn-row">
           <button class="btn ghost" data-act="go" data-page="students">学生名单</button>
@@ -115,6 +135,11 @@
         </div>
       </div>`;
     },
+  };
+
+  G.pages.dashboard.afterRender = function () {
+    G.updateFeed();
+    if (!G._feedTimer) G._feedTimer = setInterval(G.updateFeed, 1500);
   };
 
   G.actions.go = function (el) {

@@ -310,3 +310,16 @@ canvas.chart { display: block; max-width: 100%; }
 .sch-section:first-of-type { border-top: none; padding-top: 0; margin-top: 4px; }
 .sch-title { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 4px; }
 .sch-title b { font-size: 14px; color: var(--accent2); }
+
+/* 学生动态 */
+.feed-list { max-height: 320px; overflow-y: auto; padding-right: 4px; }
+.feed-item { display: flex; align-items: baseline; gap: 8px; padding: 6px 2px; border-bottom: 1px dashed rgba(160,130,90,.28); font-size: 13px; line-height: 1.5; }
+.feed-item:last-child { border-bottom: none; }
+.feed-time { flex: 0 0 42px; color: var(--muted); font-size: 11.5px; font-variant-numeric: tabular-nums; }
+.feed-dot { flex: 0 0 7px; width: 7px; height: 7px; border-radius: 50%; background: var(--muted); transform: translateY(-1px); }
+.feed-dot.ft-study { background: #b07a3a; }
+.feed-dot.ft-life { background: #4f7d4a; }
+.feed-dot.ft-health { background: #bf7a2a; }
+.feed-dot.ft-mind { background: #7d5a9e; }
+.feed-dot.ft-discipline { background: #b34a3a; }
+.feed-text { flex: 1; color: var(--text); }

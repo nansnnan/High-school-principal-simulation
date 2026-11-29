@@ -557,10 +557,134 @@
     G.addLog(`${year}年校外联考结束，平均 ${Math.round(avg)} 分，省内约第 ${rank} 名`, "info");
   };
 
+  // ---------- 学生行为动态 ----------
+  G.currentPeriod = function (day, minute) {
+    const g = G.game;
+    if (G.isEpidemicStop(day)) return { k: "online" };
+    if (G.isRestDay(day)) return { k: "holiday" };
+    if (minute < 360 || minute >= 1350) return { k: "night" };
+    const sch = g.policies.schedule || [];
+    let idx = 0;
+    for (const x of sch) {
+      if (minute >= x.start && minute < x.end) {
+        if (/^第.+节$/.test(x.name)) {
+          const wd = G.weekday(day);
+          const tt = g.policies.timetable;
+          const arr = wd === 0 ? tt.sunday : wd === 6 ? tt.saturday : tt.week[wd - 1];
+          return { k: "class", name: x.name, idx, subject: (arr && arr[idx]) || "自习" };
+        }
+        if (/大课间/.test(x.name)) return { k: "break", name: x.name };
+        if (/午休/.test(x.name)) return { k: "lunch" };
+        if (/晚自习/.test(x.name)) return { k: "evening" };
+        if (/早读/.test(x.name)) return { k: "morning" };
+        return { k: "break" };
+      }
+      if (/^第.+节$/.test(x.name)) idx++;
+    }
+    return { k: "break" };
+  };
+
+  const FEED_TEMPLATES = {
+    class: [
+      (n, p) => `${n}在${p.subject}课上认真记笔记`,
+      (n, p) => `${n}在${p.subject}课上举手回答问题`,
+      (n, p) => `${n}在${p.subject}课上打了会儿瞌睡`,
+      (n, p) => `${n}盯着${p.subject}课本发呆`,
+      (n, p) => `${n}和同桌小声讨论${p.subject}题`,
+      (n, p) => `${n}被老师点名回答问题，答对了`,
+      (n) => `${n}在课上偷偷看课外书`,
+    ],
+    break: [
+      (n) => `${n}和同学在走廊聊天`,
+      (n) => `${n}去小卖部买了瓶水`,
+      (n) => `${n}在座位上补作业`,
+      (n) => `${n}趴在桌上休息了一会儿`,
+      (n) => `${n}在教室门口晒太阳`,
+    ],
+    lunch: [
+      (n) => `${n}在食堂吃饭`,
+      (n) => `${n}回宿舍午休`,
+      (n) => `${n}在操场边散步`,
+      (n) => `${n}在教室趴着睡午觉`,
+    ],
+    evening: [
+      (n) => `${n}在晚自习复习数学`,
+      (n) => `${n}在晚自习背英语单词`,
+      (n) => `${n}在晚自习整理错题本`,
+      (n) => `${n}在晚自习刷理综卷`,
+      (n) => `${n}在晚自习看小说，被值班老师提醒`,
+    ],
+    morning: [
+      (n) => `${n}在早读大声朗读课文`,
+      (n) => `${n}在早读背古文`,
+      (n) => `${n}早读来迟了，匆匆坐下`,
+    ],
+    holiday: [
+      (n) => `${n}放假在家休息`,
+      (n) => `${n}和家人出门逛街`,
+      (n) => `${n}在图书馆自习`,
+      (n) => `${n}约同学打球`,
+    ],
+    online: [
+      (n) => `${n}在家上网课，认真听讲`,
+      (n) => `${n}上网课时悄悄摸鱼`,
+      (n) => `${n}网络卡顿，反复重连`,
+    ],
+    night: [
+      (n) => `${n}已经就寝`,
+      (n) => `${n}在宿舍刷题到很晚`,
+      (n) => `${n}翻来覆去睡不着`,
+    ],
+  };
+
+  const FEED_TYPE = {
+    class: "study", break: "life", lunch: "life", evening: "study",
+    morning: "study", holiday: "life", online: "study", night: "life",
+  };
+
+  G.pushStudentFeed = function () {
+    const g = G.game;
+    const active = g.students.filter((s) => s.status === "在读");
+    if (!active.length) return;
+    const day = g.time.day, minute = g.time.minute;
+    const p = G.currentPeriod(day, minute);
+    let s = active[Math.floor(Math.random() * active.length)];
+    let text = "";
+    let type = FEED_TYPE[p.k] || "life";
+    // 特殊状态优先
+    const sick = active.filter((x) => x.health < 50);
+    const sad = active.filter((x) => x.psych < 30);
+    const rand = Math.random();
+    if (sick.length && rand < 0.12) {
+      s = sick[Math.floor(Math.random() * sick.length)];
+      text = `${s.name}身体不适，去医务室看了看`;
+      type = "health";
+    } else if (sad.length && rand < 0.2) {
+      s = sad[Math.floor(Math.random() * sad.length)];
+      text = `${s.name}情绪低落，一个人坐在角落里`;
+      type = "mind";
+    } else {
+      const pool = FEED_TEMPLATES[p.k] || FEED_TEMPLATES.break;
+      text = pool[Math.floor(Math.random() * pool.length)](s.name, p);
+      if (p.k === "class" && Math.random() < 0.06) { text = `${s.name}在${p.subject}课上说话，被老师批评`; type = "discipline"; }
+    }
+    g.feed = g.feed || [];
+    g.feed.unshift({ day, minute, name: s.name, text, type });
+    if (g.feed.length > 120) g.feed.length = 120;
+  };
+
   // ---------- 时间推进 ----------
   G.advanceMinutes = function (mins) {
     const g = G.game;
     if (!g) return;
+    // 学生动态流：每约 15 游戏分钟产生一条
+    G._feedAcc = (G._feedAcc || 0) + mins;
+    if (G._feedAcc >= 15) {
+      let n = Math.floor(G._feedAcc / 15);
+      G._feedAcc -= n * 15;
+      if (n > 4) n = 4;
+      for (let i = 0; i < n; i++) G.pushStudentFeed();
+    }
     const t = g.time;
     t.acc = (t.acc || 0) + mins;
     let whole = Math.floor(t.acc);
