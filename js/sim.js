@@ -715,12 +715,102 @@
       (n) => `${n}在阳台上吹风`,
       (n) => `${n}借着走廊的灯背单词`,
     ],
+    physiological: [
+      (n) => `${n}去食堂加了顿餐，吃了碗热面`,
+      (n) => `${n}课间去接了杯热水`,
+      (n) => `${n}肚子不太舒服，去了趟厕所`,
+      (n) => `${n}上课时偷偷吃了颗糖`,
+      (n) => `${n}困得不行，去洗了把脸才缓过来`,
+      (n) => `${n}在宿舍洗了个澡，清爽了不少`,
+      (n) => `${n}换了件厚外套，说天气转凉了`,
+      (n) => `${n}体检时量了身高，又长高了一点`,
+      (n) => `${n}流了鼻血，仰着头止了好一会儿`,
+      (n) => `${n}感冒了，一直擤鼻涕`,
+      (n) => `${n}趴在桌上眯了一会儿`,
+      (n) => `${n}排队时打了个大大的哈欠`,
+      (n) => `${n}喝了口凉水，缩了缩脖子`,
+      (n) => `${n}去医务室拿了片感冒药`,
+      (n, st) => `${n}${st.gender === "女" ? "生理期不太舒服，趴在桌上休息" : "跑完操出了一身汗，去擦了擦"}`,
+      (n) => `${n}揉了揉发酸的肩膀`,
+      (n) => `${n}眼睛干涩，闭眼休息了几分钟`,
+    ],
+    mentalPos: [
+      (n) => `${n}和好朋友分享了一件开心事`,
+      (n) => `${n}被老师表扬后笑了一路`,
+      (n) => `${n}想到理想的大学，干劲十足`,
+      (n) => `${n}在日记里写下了今天的收获`,
+      (n) => `${n}听了一首喜欢的歌，心情好了很多`,
+      (n) => `${n}和同桌约定要一起努力`,
+      (n) => `${n}看到雨后的彩虹，心情舒畅`,
+      (n) => `${n}收到家里关心的消息，心里暖暖的`,
+      (n) => `${n}帮同学解决了难题，很有成就感`,
+      (n) => `${n}在操场上跑了几圈，压力小了很多`,
+      (n) => `${n}给自己写了一句鼓励的话贴在桌角`,
+      (n) => `${n}梦到考上了理想的大学，笑着醒来`,
+    ],
+    mentalNeg: [
+      (n) => `${n}担心考不好，晚上翻来覆去睡不着`,
+      (n) => `${n}觉得被同学孤立，一个人吃了饭`,
+      (n) => `${n}和好朋友闹了别扭，闷闷不乐`,
+      (n) => `${n}觉得怎么努力都赶不上别人`,
+      (n) => `${n}躲在厕所里偷偷哭了一会儿`,
+      (n) => `${n}想到未来，感到有些迷茫`,
+      (n) => `${n}被家里的事烦得静不下心`,
+      (n) => `${n}考试失利后一整天没怎么说话`,
+      (n) => `${n}被老师批评后低着头`,
+      (n) => `${n}明明很困，却怎么也睡不着`,
+      (n) => `${n}觉得自己让家里失望了`,
+      (n) => `${n}看到别人进步，心里有点发慌`,
+      (n) => `${n}在走廊上发呆，眼眶有些发红`,
+      (n) => `${n}反复想着别人那句伤人的话`,
+    ],
+    dorm: [
+      (n) => `${n}在宿舍把被子叠成了方块`,
+      (n) => `${n}和室友打闹了一阵`,
+      (n) => `${n}熄灯后还和室友小声聊天`,
+      (n) => `${n}在阳台晾晒洗好的衣服`,
+      (n) => `${n}排队洗漱`,
+      (n) => `${n}用热水泡了泡脚`,
+      (n) => `${n}宿舍检查被扣了分，有点郁闷`,
+      (n) => `${n}在宿舍偷偷泡了碗面`,
+    ],
+    library: [
+      (n) => `${n}在图书馆借了一本小说`,
+      (n) => `${n}在自习室刷题到闭馆`,
+      (n) => `${n}翻看杂志放松了一会儿`,
+      (n) => `${n}在图书馆安静地背书`,
+      (n) => `${n}占了个靠窗的座位自习`,
+    ],
+    sport: [
+      (n) => `${n}傍晚在操场上跑了步`,
+      (n) => `${n}和同学打了一场羽毛球`,
+      (n) => `${n}在篮球场投了几个球`,
+      (n) => `${n}在角落里跳绳锻炼`,
+      (n) => `${n}做了一组俯卧撑`,
+    ],
+    club: [
+      (n) => `${n}参加文学社的活动`,
+      (n) => `${n}在机器人社调试模型`,
+      (n) => `${n}参加合唱团排练`,
+      (n) => `${n}做了志愿者，帮社区发传单`,
+      (n) => `${n}在美术社画了一下午`,
+    ],
+    social: [
+      (n) => `${n}在走廊和同学聊天`,
+      (n) => `${n}帮同学带了份饭`,
+      (n) => `${n}和同学一起打扫卫生`,
+      (n) => `${n}收到了同学的小礼物`,
+      (n) => `${n}组织同学一起讨论了难题`,
+      (n) => `${n}陪生病的同学去了医务室`,
+    ],
   };
 
   const FEED_TYPE = {
     class: "study", break: "life", lunch: "life", evening: "study",
     morning: "study", holiday: "life", online: "study", night: "life",
     pe: "life", art: "life", lab: "study", exam: "study",
+    physiological: "health", mentalPos: "mind", mentalNeg: "mind",
+    dorm: "life", library: "study", sport: "life", club: "life", social: "life",
   };
   const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 
@@ -747,12 +837,22 @@
       s = sad[Math.floor(Math.random() * sad.length)];
       text = `${s.name}情绪低落，一个人坐在角落里`;
       type = "mind";
-    } else if (s.needs && (s.needs.food < 25 || s.needs.sleep < 25 || s.needs.rest < 25)) {
+    } else if (s.needs && (s.needs.food < 25 || s.needs.sleep < 25 || s.needs.rest < 25) && Math.random() < 0.45) {
       // 生理需求未满足
       if (s.needs.food < 25) { text = `${s.name}饿得肚子咕咕叫，趴在桌上没力气`; type = "health"; }
       else if (s.needs.sleep < 25) { text = `${s.name}困得直打哈欠，眼皮直打架`; type = "health"; }
       else { text = `${s.name}累得不想动弹，靠着墙缓了好一会儿`; type = "health"; }
-    } else if (rand < 0.42) {
+    } else if (rand < 0.28) {
+      // 日常生理行为
+      text = pick(FEED_TEMPLATES.physiological)(s.name, s);
+      type = "health";
+    } else if (rand < 0.46) {
+      // 心理活动：压力大或情绪低落时偏向负面
+      const neg = s.stress > 55 || s.psych < 45;
+      const pool = neg ? FEED_TEMPLATES.mentalNeg : FEED_TEMPLATES.mentalPos;
+      text = pick(pool)(s.name, s);
+      type = "mind";
+    } else if (rand < 0.62) {
       // 性格专属行为
       const pool = (G.PERSON_FEED[s.personality] || []);
       if (pool.length && p.k !== "night") {
