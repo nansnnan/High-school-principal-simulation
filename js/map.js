@@ -1,11 +1,19 @@
-/* 地图渲染：县 / 市 / 省 / 全国 */
+/* 地图渲染：县 / 市 / 省 / 全国，支持缩放与拖拽 */
 (function () {
   const G = window.G;
 
   const COLORS = {
-    bg: "#f4e7c9", land: "#f0e2c0", landAlt: "#e8d6ae", stroke: "#c2a67a",
-    strokeHi: "#a8844f", school: "#8a6a3a", player: "#b3452f", text: "#5a4a32",
+    bg: "#d7e4ec",
+    land: "#f4e6c5",
+    landAlt: "#ead7b0",
+    stroke: "#a8874f",
+    strokeHi: "#7d6136",
+    school: "#8a6a3a",
+    player: "#b3452f",
+    text: "#4a3b26",
   };
+
+  G._mapView = { zoom: 1, x: 0, y: 0 };
 
   function project(lon, lat, bbox, W, H, pad) {
     const midLat = (bbox[1] + bbox[3]) / 2;
@@ -63,8 +71,9 @@
     return [cx + (rnd() - 0.5) * span, cy + (rnd() - 0.5) * span];
   }
 
-  G.renderMap = function (canvas, level, onPick) {
+  function draw(canvas) {
     if (!canvas || !window.GEO || !G.game) return;
+    const level = canvas._level || "county";
     const dpr = window.devicePixelRatio || 1;
     const rect = canvas.getBoundingClientRect();
     const W = Math.max(240, rect.width);
@@ -84,19 +93,26 @@
     }
     const bbox = bboxOf(features);
     const pad = 24;
+    const v = G._mapView;
 
-    // 背景网格
+    const proj = (lon, lat) => {
+      const p = project(lon, lat, bbox, W, H, pad);
+      return [
+        (p[0] - W / 2) * v.zoom + W / 2 + v.x,
+        (p[1] - H / 2) * v.zoom + H / 2 + v.y,
+      ];
+    };
+
     ctx.fillStyle = COLORS.bg;
     ctx.fillRect(0, 0, W, H);
 
-    // 绘制区域
     let idx = 0;
     for (const f of features) {
       ctx.beginPath();
       for (const flat of f.g) {
         const n = flat.length / 2;
         for (let i = 0; i < n; i++) {
-          const p = project(flat[i * 2], flat[i * 2 + 1], bbox, W, H, pad);
+          const p = proj(flat[i * 2], flat[i * 2 + 1]);
           if (i === 0) ctx.moveTo(p[0], p[1]);
           else ctx.lineTo(p[0], p[1]);
         }
@@ -105,44 +121,38 @@
       ctx.fillStyle = idx % 2 ? COLORS.landAlt : COLORS.land;
       ctx.fill("evenodd");
       ctx.strokeStyle = COLORS.stroke;
-      ctx.lineWidth = 0.8;
+      ctx.lineWidth = Math.min(2.2, 0.9 + v.zoom * 0.16);
       ctx.stroke();
       idx++;
     }
 
-    // 学校点
     const hits = [];
     const fmap = {};
-    for (const f of features) {
-      if (f.code) fmap[f.code] = f;
-      // counties 按 code 匹配学校 countyCode
-    }
+    for (const f of features) if (f.code) fmap[f.code] = f;
     const featBySchool = (s) => {
       if (s.countyCode && fmap[s.countyCode]) return fmap[s.countyCode];
       if (s.cityCode && fmap[s.cityCode]) return fmap[s.cityCode];
       if (s.provCode && fmap[s.provCode]) return fmap[s.provCode];
       return null;
     };
-
-    const showLabels = schools.length <= 40;
+    const showLabels = schools.length <= 60 || v.zoom > 1.9;
     for (const s of schools) {
       const f = featBySchool(s);
       const [lon, lat] = pointOf(s, f);
-      const p = project(lon, lat, bbox, W, H, pad);
-      const isPlayer = false;
+      const p = proj(lon, lat);
+      const r = 2.4 + Math.min(3, v.zoom * 0.5);
       ctx.beginPath();
-      ctx.arc(p[0], p[1], 2.6, 0, Math.PI * 2);
+      ctx.arc(p[0], p[1], r, 0, Math.PI * 2);
       ctx.fillStyle = COLORS.school;
       ctx.fill();
-      hits.push({ x: p[0], y: p[1], school: s, player: isPlayer });
+      hits.push({ x: p[0], y: p[1], school: s, player: false });
       if (showLabels && s.level === "county") {
-        ctx.fillStyle = "rgba(90,74,50,0.8)";
+        ctx.fillStyle = "rgba(74,59,38,0.85)";
         ctx.font = "9px sans-serif";
         ctx.fillText(s.name, p[0] + 4, p[1] - 3);
       }
     }
 
-    // 玩家学校
     const playerFeat = level === "county"
       ? window.GEO.counties.find((c) => c.code === G.game.cfg.countyCode)
       : level === "city"
@@ -151,39 +161,69 @@
           ? G.findCity(G.game.cfg.cityCode)
           : G.findProvince(G.game.cfg.provCode);
     if (playerFeat) {
-      const [lon, lat] = G.game._mapPin || playerFeat.c;
-      const p = project(lon, lat, bbox, W, H, pad);
-      drawStar(ctx, p[0], p[1], 7, COLORS.player);
+      const [lon, lat] = playerFeat.c;
+      const p = proj(lon, lat);
+      drawStar(ctx, p[0], p[1], 7 + Math.min(4, v.zoom), COLORS.player);
       ctx.fillStyle = COLORS.player;
       ctx.font = "bold 11px sans-serif";
       ctx.fillText(G.game.cfg.name, p[0] + 9, p[1] + 3);
       hits.push({ x: p[0], y: p[1], player: true, school: { name: G.game.cfg.name, level: "player" } });
     }
 
-    // 标题
     ctx.fillStyle = COLORS.text;
     ctx.font = "12px sans-serif";
-    ctx.fillText(label + " · 共 " + schools.length + " 所其他学校", 10, 18);
-
-    // 图例
+    ctx.fillText(label + " · 共 " + schools.length + " 所其他学校 · 缩放 " + v.zoom.toFixed(1) + "x", 10, 18);
     ctx.fillStyle = COLORS.player;
-    ctx.fillText("★ 本校", W - 70, 18);
+    ctx.fillText("● 本校", W - 70, 18);
 
     canvas._hits = hits;
-    canvas._bbox = bbox;
-    canvas._size = [W, H, pad];
-    if (onPick) {
-      canvas.onclick = (e) => {
-        const rect2 = canvas.getBoundingClientRect();
-        const mx = e.clientX - rect2.left, my = e.clientY - rect2.top;
-        let best = null, bd = 18;
-        for (const h of hits) {
-          const d = Math.hypot(h.x - mx, h.y - my);
-          if (d < bd) { bd = d; best = h; }
-        }
-        if (best) onPick(best);
-      };
+
+    if (!canvas._bound) {
+      canvas._bound = true;
+      canvas.style.cursor = "grab";
+      canvas.addEventListener("wheel", (e) => {
+        e.preventDefault();
+        const factor = e.deltaY < 0 ? 1.25 : 0.8;
+        G._mapView.zoom = G.clamp(G._mapView.zoom * factor, 1, 12);
+        if (G._mapView.zoom <= 1) { G._mapView.x = 0; G._mapView.y = 0; }
+        draw(canvas);
+      }, { passive: false });
+      let dragging = false, sx = 0, sy = 0, ox = 0, oy = 0;
+      canvas.addEventListener("pointerdown", (e) => {
+        dragging = true; sx = e.clientX; sy = e.clientY;
+        ox = G._mapView.x; oy = G._mapView.y;
+        canvas.style.cursor = "grabbing";
+        if (canvas.setPointerCapture) canvas.setPointerCapture(e.pointerId);
+      });
+      canvas.addEventListener("pointermove", (e) => {
+        if (!dragging) return;
+        G._mapView.x = ox + (e.clientX - sx);
+        G._mapView.y = oy + (e.clientY - sy);
+        draw(canvas);
+      });
+      const endDrag = () => { dragging = false; canvas.style.cursor = "grab"; };
+      canvas.addEventListener("pointerup", endDrag);
+      canvas.addEventListener("pointercancel", endDrag);
+      canvas.addEventListener("pointerleave", endDrag);
     }
+
+    canvas.onclick = (e) => {
+      if (!canvas._onPick) return;
+      const rect2 = canvas.getBoundingClientRect();
+      const mx = e.clientX - rect2.left, my = e.clientY - rect2.top;
+      let best = null, bd = 18;
+      for (const h of (canvas._hits || [])) {
+        const d = Math.hypot(h.x - mx, h.y - my);
+        if (d < bd) { bd = d; best = h; }
+      }
+      if (best) canvas._onPick(best);
+    };
+  }
+
+  G.renderMap = function (canvas, level, onPick) {
+    canvas._level = level;
+    canvas._onPick = onPick || null;
+    draw(canvas);
   };
 
   function drawStar(ctx, cx, cy, r, color) {

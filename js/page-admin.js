@@ -134,29 +134,41 @@
       const g = G.game;
       const tab = G._planTab;
       const tabs = [
-        ["schedule", "作息时间"], ["boarding", "住宿制度"], ["timetable", "课程表"], ["exams", "考试"],
-        ["activities", "校园活动"], ["holidays", "节假日"], ["joint", "校外联考"],
+        ["schedule", "作息安排"], ["timetable", "课程表"], ["exams", "考试"],
+        ["activities", "校园活动"], ["holidays", "节假日"], ["joint", "校外联考"], ["boarding", "住宿制度"],
       ];
       return `
         <div class="tabs">${tabs.map(([k, n]) => `<div class="tab ${tab === k ? "active" : ""}" data-act="planTab" data-t="${k}">${n}</div>`).join("")}</div>
         ${this["tab_" + tab] ? this["tab_" + tab]() : ""}`;
     },
     tab_schedule() {
-      const sch = G.game.policies.schedule;
-      const study = G.studyMinutes();
+      const g = G.game;
+      const minsToHM = (m) => String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
+      const table = (sch, prefix, title) => `<div class="tbl-wrap"><table class="tbl">
+        <thead><tr><th>时段</th><th>开始</th><th>结束</th><th></th></tr></thead>
+        <tbody>${sch.map((x, i) => `<tr>
+          <td><input type="text" value="${G.esc(x.name)}" data-change="${prefix}Name" data-i="${i}" style="width:110px"></td>
+          <td><input type="time" value="${minsToHM(x.start)}" data-change="${prefix}Start" data-i="${i}"></td>
+          <td><input type="time" value="${minsToHM(x.end)}" data-change="${prefix}End" data-i="${i}"></td>
+          <td><button class="btn sm red" data-act="${prefix}Del" data-i="${i}">删除</button></td>
+        </tr>`).join("")}</tbody>
+      </table></div>
+      <div class="btn-row" style="margin-top:10px"><button class="btn ghost sm" data-act="${prefix}Add">添加时段</button></div>`;
+      const daySch = g.policies.schedule || [];
+      const boardSch = g.policies.boardingSchedule || [];
+      const dayMin = G.scheduleStudyMinutes(daySch);
+      const boardMin = G.scheduleStudyMinutes(boardSch);
+      const mode = g.policies.boarding || "mixed";
       return `<div class="card">
-        <h2>作息时间表 <span class="r">每日学习 ${Math.floor(study / 60)} 小时 ${study % 60} 分</span></h2>
-        <div class="hint" style="margin-bottom:10px">学习时间越长，成绩成长越快，但学生压力越大，心理与健康状况会下降。</div>
-        <div class="tbl-wrap"><table class="tbl">
-          <thead><tr><th>时段</th><th>开始</th><th>结束</th><th></th></tr></thead>
-          <tbody>${sch.map((s, i) => `<tr>
-            <td><input type="text" value="${G.esc(s.name)}" data-change="schName" data-i="${i}" style="width:110px"></td>
-            <td><input type="time" value="${minsToHM(s.start)}" data-change="schStart" data-i="${i}"></td>
-            <td><input type="time" value="${minsToHM(s.end)}" data-change="schEnd" data-i="${i}"></td>
-            <td><button class="btn sm red" data-act="schDel" data-i="${i}">删除</button></td>
-          </tr>`).join("")}</tbody>
-        </table></div>
-        <div class="btn-row" style="margin-top:10px"><button class="btn ghost sm" data-act="schAdd">添加时段</button></div>
+        <h2>走读生作息 <span class="r">每日学习 ${Math.floor(dayMin / 60)} 小时 ${dayMin % 60} 分</span></h2>
+        <div class="hint" style="margin-bottom:8px">走读生每天到校上课、放学回家，此作息不包含早操与就寝。</div>
+        ${table(daySch, "sch", "走读生作息")}
+      </div>
+      <div class="card">
+        <h2>住宿生作息 <span class="r">每日学习 ${Math.floor(boardMin / 60)} 小时 ${boardMin % 60} 分</span></h2>
+        <div class="hint" style="margin-bottom:8px">住宿生住校，作息包含起床、早操、早自习、晚自习与就寝；只有周末和节假日可以离校。当前制度：${({day:"全走读",mixed:"走宿混校",full:"全住宿"})[mode]}。</div>
+        ${mode === "day" ? `<div class="hint" style="color:var(--orange);margin-bottom:8px">当前为全走读制度，住宿生作息暂不生效。</div>` : ""}
+        ${table(boardSch, "bsch", "住宿生作息")}
       </div>`;
     },
     tab_boarding() {
@@ -165,9 +177,6 @@
       const mode = p.boarding || "mixed";
       const typeDef = G.BOARDING_TYPES.find((t) => t.k === mode) || G.BOARDING_TYPES[1];
       const boardStudents = g.students.filter((s) => s.status !== "毕业" && s.status !== "转校" && s.boarding).length;
-      const sch = p.boardingSchedule || [];
-      const bStudy = G.scheduleStudyMinutes(sch);
-      const minsToHM = (m) => String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
       return `<div class="card">
         <h2>学校制度</h2>
         <div class="row">
@@ -178,25 +187,12 @@
           </label>
         </div>
         <div class="hint" style="margin-top:8px">${typeDef.desc} 住宿生只有在周末和节假日可以离校。</div>
+        <div class="hint" style="margin-top:4px">住宿生的作息时间表请在「作息安排」页编辑，与走读生分开设置。</div>
         <div class="grid g3" style="margin-top:10px">
           <div class="stat-box"><div class="v">${boardStudents}</div><div class="l">当前住宿生</div></div>
           <div class="stat-box"><div class="v">${G.dormCapacity()}</div><div class="l">宿舍床位</div></div>
           <div class="stat-box"><div class="v">${G.studentCapacity()}</div><div class="l">学校总容量</div><div class="sub">教学楼 ${G.classCapacity()} 班 × ${p.classSize || 64} 人</div></div>
         </div>
-      </div>
-      <div class="card">
-        <h2>住宿生作息 <span class="r">每日学习 ${Math.floor(bStudy / 60)} 小时 ${bStudy % 60} 分</span></h2>
-        <div class="hint" style="margin-bottom:10px">住宿生有独立的作息表，包含起床、早操与就寝等住宿安排。学习时间越长，成绩成长越快，但压力也越大。</div>
-        <div class="tbl-wrap"><table class="tbl">
-          <thead><tr><th>时段</th><th>开始</th><th>结束</th><th></th></tr></thead>
-          <tbody>${sch.map((x, i) => `<tr>
-            <td><input type="text" value="${G.esc(x.name)}" data-change="bschName" data-i="${i}" style="width:110px"></td>
-            <td><input type="time" value="${minsToHM(x.start)}" data-change="bschStart" data-i="${i}"></td>
-            <td><input type="time" value="${minsToHM(x.end)}" data-change="bschEnd" data-i="${i}"></td>
-            <td><button class="btn sm red" data-act="bschDel" data-i="${i}">删除</button></td>
-          </tr>`).join("")}</tbody>
-        </table></div>
-        <div class="btn-row" style="margin-top:10px"><button class="btn ghost sm" data-act="bschAdd">添加时段</button></div>
       </div>`;
     },
     tab_timetable() {
@@ -689,6 +685,15 @@
 
   // ---------- 关于 ----------
   G.UPDATES = [
+    {
+      v: "1.0.4",
+      date: "本次更新",
+      items: [
+        "修复地图只显示点位、看不到行政区划的问题（调整陆地与水域配色对比），并新增地图放大、缩小、复位以及滚轮/双指缩放与拖拽平移",
+        "走读生与住宿生的作息时间表拆分到「作息安排」页分别编辑，住宿制度单独管理，避免混淆",
+        "界面图标由 emoji 改为文字/常用符号，避免部分设备缺字导致图标不显示",
+      ],
+    },
     {
       v: "1.0.3",
       date: "本次更新",

@@ -248,7 +248,7 @@
             <thead><tr><th>名次</th><th>学校</th><th>一本率</th><th>本科率</th></tr></thead>
             <tbody>${r.list.map((row, i) => `<tr ${row.isPlayer ? 'style="background:rgba(176,122,58,.14)"' : ""}>
               <td>${i + 1}</td>
-              <td>${row.isPlayer ? "★ " : ""}${G.esc(row.name)}</td>
+              <td>${row.isPlayer ? "● " : ""}${G.esc(row.name)}</td>
               <td>${G.pct(row.ben1)}</td>
               <td>${G.pct(row.ben2)}</td>
             </tr>`).join("")}</tbody>

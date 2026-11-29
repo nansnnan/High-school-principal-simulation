@@ -159,7 +159,15 @@ table.tbl tr.clickable { cursor: pointer; }
 
 /* ---------- 地图 ---------- */
 .map-wrap { position: relative; background: #f4e7c9; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
-#map-canvas { display: block; width: 100%; height: 440px; }
+#map-canvas { display: block; width: 100%; height: 440px; touch-action: none; }
+.map-tools { position: absolute; right: 10px; top: 10px; display: flex; flex-direction: column; gap: 6px; }
+.map-tools button {
+  background: rgba(255,255,255,.9); border: 1px solid #cbb78f; color: #5a4a32;
+  width: 34px; height: 30px; border-radius: 6px; font-size: 14px; cursor: pointer;
+}
+.map-tools button:last-child { width: auto; padding: 0 8px; font-size: 12px; }
+.map-tools button:hover { background: #fff; }
+.map-hint { position: absolute; left: 10px; bottom: 8px; font-size: 11px; color: #7a6a4e; background: rgba(255,255,255,.7); padding: 2px 6px; border-radius: 4px; }
 @media (max-width: 560px) { #map-canvas { height: 320px; } }
 .map-tabs { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
 .map-tabs button { background: var(--panel2); border: 1px solid var(--line); color: var(--muted); padding: 6px 12px; border-radius: 8px; font-size: 12.5px; }
@@ -272,7 +280,7 @@ canvas.chart { display: block; max-width: 100%; }
   background: #fffdf5; border: 1px solid #e6d6b4; border-radius: 4px; padding: 12px 14px;
   box-shadow: 0 2px 4px rgba(120,90,50,.12); margin-bottom: 10px; position: relative;
 }
-.bulletin .paper::before { content: "📌"; position: absolute; top: -8px; left: 10px; font-size: 13px; }
+.bulletin .paper::before { content: "●"; position: absolute; top: -8px; left: 10px; font-size: 13px; }
 .bulletin .paper .pt { font-weight: 600; color: #6a4c22; font-size: 13px; margin-bottom: 3px; }
 .bulletin .paper .pd { color: #6b5a40; font-size: 12.5px; line-height: 1.65; }
 .bulletin .paper .pmeta { color: #a08c6a; font-size: 11px; margin-top: 4px; }

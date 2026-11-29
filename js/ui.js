@@ -90,9 +90,9 @@
     G._evtOpen = true;
     const wasPaused = G.game.time.paused;
     G.game.time.paused = true;
-    const icons = { campus: "🏫", money: "💰", student: "🎓", competition: "⚔️", disaster: "🌪️", policy: "📜" };
+    const icons = { campus: "校", money: "财", student: "生", competition: "竞", disaster: "灾", policy: "令" };
     const html = `
-      <div class="event-icon">${icons[ev.type] || "📌"}</div>
+      <div class="event-icon">${icons[ev.type] || "事"}</div>
       <div class="event-desc">${G.esc(ev.desc)}</div>
       <div class="event-opts"></div>`;
     const m = G.modal({
@@ -128,7 +128,7 @@
     el.classList.add("show");
     const fmt = (sec) => Math.floor(sec / 60) + ":" + String(Math.floor(sec % 60)).padStart(2, "0");
     if (st.gap) {
-      el.innerHTML = `<span class="mf-song">♪ 下一首准备中…</span><span class="mf-prog">${Math.max(0, Math.ceil(st.remain))}s</span>`;
+      el.innerHTML = `<span class="mf-song">下一首准备中…</span><span class="mf-prog">${Math.max(0, Math.ceil(st.remain))}s</span>`;
       return;
     }
     el.innerHTML = `<span class="mf-song">《${G.esc(st.song.song)}》</span><span class="mf-who">${G.esc(st.song.cls)} · ${G.esc(st.song.name)}</span><span class="mf-prog">${fmt(st.played)}/${fmt(st.total)}</span>`;
@@ -152,7 +152,7 @@
     const sp = document.getElementById("speed-label");
     if (sp) sp.textContent = (t.paused ? "暂停" : (G.SPEEDS[t.speedIndex] + "x"));
     const pb = document.getElementById("btn-pause");
-    if (pb) pb.textContent = t.paused ? "▶" : "⏸";
+    if (pb) pb.textContent = t.paused ? "继续" : "暂停";
     const nameEl = document.getElementById("school-name");
     if (nameEl) nameEl.textContent = g.cfg.name;
     const subEl = document.getElementById("school-sub");
@@ -181,21 +181,21 @@
 
   // ---------- 导航 ----------
   const NAV = [
-    { k: "dashboard", n: "总览", i: "📊" },
-    { k: "map", n: "地图", i: "🗺️" },
-    { k: "notice", n: "公告", i: "📢" },
-    { k: "campus", n: "活动", i: "🎭" },
-    { k: "students", n: "学生", i: "🎓" },
-    { k: "teachers", n: "教师", i: "👩‍🏫" },
-    { k: "logistics", n: "后勤", i: "🧹" },
-    { k: "leaders", n: "领导", i: "🏛️" },
+    { k: "dashboard", n: "总览", i: "总" },
+    { k: "map", n: "地图", i: "图" },
+    { k: "notice", n: "公告", i: "告" },
+    { k: "campus", n: "活动", i: "活" },
+    { k: "students", n: "学生", i: "生" },
+    { k: "teachers", n: "教师", i: "师" },
+    { k: "logistics", n: "后勤", i: "勤" },
+    { k: "leaders", n: "领导", i: "领" },
     { k: "sep" },
-    { k: "recruit", n: "招生", i: "📥" },
-    { k: "gaokao", n: "高考", i: "📈" },
-    { k: "facilities", n: "设施", i: "🏗️" },
-    { k: "plan", n: "教学", i: "📅" },
-    { k: "events", n: "事件", i: "📰" },
-    { k: "about", n: "关于", i: "ℹ️" },
+    { k: "recruit", n: "招生", i: "招" },
+    { k: "gaokao", n: "高考", i: "考" },
+    { k: "facilities", n: "设施", i: "建" },
+    { k: "plan", n: "教学", i: "课" },
+    { k: "events", n: "事件", i: "事" },
+    { k: "about", n: "关于", i: "关" },
   ];
   G.NAV = NAV;
 

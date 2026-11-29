@@ -7,18 +7,14 @@ import dbfread
 SRC = os.path.expanduser("~/workspace/data")
 OUT = os.path.expanduser("~/workspace/data/geo")
 
-def dp(pts, tol):
-    """Douglas-Peucker，pts=[(x,y),...]，闭合环处理。"""
-    if len(pts) < 4:
-        return pts
-    # 以首尾为基准做开链简化，再补回闭合
-    closed = pts[0] == pts[-1]
-    A, B = pts[0], pts[-1]
-    stack = [(0, len(pts) - 1)]
-    keep = [False] * len(pts)
+def dp_open(pts, tol):
+    """开链 Douglas-Peucker。"""
+    n = len(pts)
+    if n < 3:
+        return pts[:]
+    keep = [False] * n
     keep[0] = keep[-1] = True
-    dx, dy = B[0] - A[0], B[1] - A[1]
-    dlen = math.hypot(dx, dy)
+    stack = [(0, n - 1)]
     while stack:
         s, e = stack.pop()
         if e - s < 2:
@@ -27,7 +23,7 @@ def dp(pts, tol):
         bx, by = pts[e]
         dx, dy = bx - ax, by - ay
         L = math.hypot(dx, dy) or 1e-12
-        best, bi = -1, -1
+        best, bi = -1.0, -1
         for i in range(s + 1, e):
             px, py = pts[i]
             d = abs(dy * (px - ax) - dx * (py - ay)) / L
@@ -37,10 +33,31 @@ def dp(pts, tol):
             keep[bi] = True
             stack.append((s, bi))
             stack.append((bi, e))
-    out = [p for p, k in zip(pts, keep) if k]
-    if closed and out[0] != out[-1]:
-        out.append(out[0])
-    return out
+    return [p for p, k in zip(pts, keep) if k]
+
+
+def dp(pts, tol):
+    """闭合/开链通用简化。闭合环先按最远点切成两段再处理。"""
+    if len(pts) < 4:
+        return pts
+    closed = pts[0][0] == pts[-1][0] and pts[0][1] == pts[-1][1]
+    if not closed:
+        return dp_open(pts, tol)
+    body = pts[:-1]
+    if len(body) < 3:
+        return pts
+    far, fd = 0, -1.0
+    for i in range(1, len(body)):
+        d = (body[i][0] - body[0][0]) ** 2 + (body[i][1] - body[0][1]) ** 2
+        if d > fd:
+            fd, far = d, i
+    a = dp_open(body[: far + 1], tol)
+    b = dp_open(body[far:], tol)
+    merged = a[:-1] + b
+    if merged and merged[0] != merged[-1]:
+        merged.append(merged[0])
+    return merged
+
 
 def ring_area(r):
     a = 0.0

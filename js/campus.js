@@ -35,7 +35,7 @@
 
     if (G.isNightBeforeRest(day)) {
       const tm = G.dateFromDay(day + 1);
-      push("notice", "🌙", "晚自习取消", `明天（${tm.m}月${tm.d}日）放假，今晚不上晚自习。`, true);
+      push("notice", "休", "晚自习取消", `明天（${tm.m}月${tm.d}日）放假，今晚不上晚自习。`, true);
     }
     const ranges = G.holidayRanges(t.y);
     for (const r of ranges) {
@@ -43,7 +43,7 @@
       if (delta >= 0 && delta <= 6) {
         const days = Math.round((r.endAbs - r.startAbs) / 1440);
         const st = G.dateFromDay(r.startDay);
-        push("holiday", "🏖️", r.name + "放假安排",
+        push("holiday", "假", r.name + "放假安排",
           `${st.y}年${st.m}月${st.d}日${r.startHour ? " " + r.startHour + "时" : ""}起放假，共约 ${days} 天。`, delta <= 1);
       }
     }
@@ -52,39 +52,39 @@
       const delta = ml.startDay - day;
       if (delta >= 0 && delta <= 3) {
         const st = G.dateFromDay(ml.startDay);
-        push("holiday", "📅", "月假通知", `${st.m}月${st.d}日起放月假。`, delta <= 1);
+        push("holiday", "月", "月假通知", `${st.m}月${st.d}日起放月假。`, delta <= 1);
       }
     }
     for (const e of (g.policies.exams || [])) {
       if (!e.enabled) continue;
       const ed = G.dayFromDate(t.y, e.month, e.day);
-      if (ed - day >= 0 && ed - day <= 7) push("exam", "📝", e.name, `${e.month}月${e.day}日举行，请做好准备。`);
+      if (ed - day >= 0 && ed - day <= 7) push("exam", "考", e.name, `${e.month}月${e.day}日举行，请做好准备。`);
     }
     const af = g.policies.artFestival;
     if (af && af.enabled) {
       const ad = G.dayFromDate(t.y, af.sm, af.sd);
-      if (ad - day >= 0 && ad - day <= 10) push("activity", "🎭", "校园艺术节", `${af.sm}月${af.sd}日举行，共 ${af.items.length} 个节目。`, ad === day);
+      if (ad - day >= 0 && ad - day <= 10) push("activity", "艺", "校园艺术节", `${af.sm}月${af.sd}日举行，共 ${af.items.length} 个节目。`, ad === day);
     }
     const sp = g.policies.sportsMeet;
     if (sp && sp.enabled) {
       const sd = G.dayFromDate(t.y, sp.sm, sp.sd);
-      if (sd - day >= 0 && sd - day <= 10) push("activity", "🏅", "校运动会", `${sp.sm}月${sp.sd}日起举行，为期 ${sp.days} 天。`, sd === day);
-      if (sd - day === 30) push("activity", "🏅", "运动会报名", "运动会开始前一个月，各班开始报名。");
+      if (sd - day >= 0 && sd - day <= 10) push("activity", "运", "校运动会", `${sp.sm}月${sp.sd}日起举行，为期 ${sp.days} 天。`, sd === day);
+      if (sd - day === 30) push("activity", "运", "运动会报名", "运动会开始前一个月，各班开始报名。");
     }
     const je = g.policies.jointExam;
     if (je && je.enabled) {
       const jd = G.dayFromDate(t.y, je.month, je.day);
-      if (jd - day >= 0 && jd - day <= 7) push("exam", "📊", "校外联考", `${je.month}月${je.day}日参加联考。`);
+      if (jd - day >= 0 && jd - day <= 7) push("exam", "联", "校外联考", `${je.month}月${je.day}日参加联考。`);
     }
     // 今日广播
     if (t.y >= 2005 && g.radio.staff.length) {
       const songs = (g.radio.playlist || []).filter((s) => s.day === day);
-      if (songs.length) push("radio", "🎵", "校园广播", `下午大课间将播放 ${songs.length} 首歌曲。`);
-      push("radio", "📻", "广播站播音", "上午大课间由广播站播报校园新闻与通知。");
+      if (songs.length) push("radio", "歌", "校园广播", `下午大课间将播放 ${songs.length} 首歌曲。`);
+      push("radio", "播", "广播站播音", "上午大课间由广播站播报校园新闻与通知。");
     }
     // 最近事件公告
     for (const a of (g.announcements || []).slice(0, 3)) {
-      if (day - a.day >= 0 && day - a.day <= 14) push("activity", "📌", a.t, a.c);
+      if (day - a.day >= 0 && day - a.day <= 14) push("activity", "告", a.t, a.c);
     }
     return out;
   };

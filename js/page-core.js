@@ -137,7 +137,15 @@
         <div class="map-tabs">
           ${["county", "city", "prov", "national"].map(k => `<button class="${lv === k ? "active" : ""}" data-act="mapView" data-lv="${k}">${names[k]}</button>`).join("")}
         </div>
-        <div class="map-wrap"><canvas id="map-canvas"></canvas></div>
+        <div class="map-wrap">
+          <canvas id="map-canvas"></canvas>
+          <div class="map-tools">
+            <button data-act="mapZoom" data-d="1" title="放大">＋</button>
+            <button data-act="mapZoom" data-d="-1" title="缩小">－</button>
+            <button data-act="mapReset" title="复位">复位</button>
+          </div>
+          <div class="map-hint">滚轮或双指缩放，拖拽移动</div>
+        </div>
         <div class="card" style="margin-top:12px">
           <h2>${G.esc(areaName)} 高中分布 <span class="r" id="map-count"></span></h2>
           <div class="hint">地图上标注的是本区域内的其他高中（蓝色）与本校（金色星标）。点击蓝点可查看学校信息。其他学校会与你竞争生源。</div>
@@ -169,7 +177,20 @@
 
   G.actions.mapView = function (el) {
     G._mapLevel = el.dataset.lv;
+    G._mapView = { zoom: 1, x: 0, y: 0 };
     G.refreshView(true);
+  };
+  G.actions.mapZoom = function (el) {
+    const d = +el.dataset.d;
+    G._mapView.zoom = G.clamp(G._mapView.zoom * (d > 0 ? 1.4 : 1 / 1.4), 1, 12);
+    if (G._mapView.zoom <= 1) { G._mapView.x = 0; G._mapView.y = 0; }
+    const c = document.getElementById("map-canvas");
+    if (c && G.renderMap) G.renderMap(c, G._mapLevel || "county", c._onPick);
+  };
+  G.actions.mapReset = function () {
+    G._mapView = { zoom: 1, x: 0, y: 0 };
+    const c = document.getElementById("map-canvas");
+    if (c && G.renderMap) G.renderMap(c, G._mapLevel || "county", c._onPick);
   };
 
   // ---------- 学生 ----------
