@@ -119,16 +119,17 @@
 
   // ---- 姓名 ----
   const SURNAMES = "王李张刘陈杨黄赵吴周徐孙马朱胡郭何高林罗郑梁谢宋唐许韩冯邓曹彭曾肖田董袁潘于蒋蔡余杜叶程苏魏吕丁任沈姚卢姜崔钟谭陆汪范金石廖贾夏韦付方白邹孟熊秦邱江尹薛闫段雷侯龙史陶黎贺顾毛郝龚邵万钱严覃武戴莫孔向汤".split("");
-  const MALE_CHARS = "伟强磊军洋勇涛斌超明杰鹏华健俊峰宇浩凯亮博文轩然铭泽regs".replace("regs", "").split("");
-  const FEMALE_CHARS = "芳娜静敏丽艳娟霞秀燕玲桂英华慧巧美佳琪悦欣怡婷雅琳涵雨萱".split("");
-  const NEUTRAL_CHARS = "子文心然宇晨嘉思远清".split("");
+  const COMPOUND = ["欧阳", "司马", "诸葛", "上官", "东方", "皇甫", "尉迟", "慕容", "令狐", "长孙", "宇文", "司徒", "公孙", "夏侯", "轩辕", "独孤", "南宫", "西门", "百里", "端木", "濮阳", "澹台", "公冶", "宗政", "太史", "申屠", "呼延"];
+  const MALE_CHARS = "伟强磊军洋勇涛斌超明杰鹏华健俊峰宇浩凯亮博文轩然铭泽晨航皓天昊睿哲远志毅豪帅辰旭逸枫楠琛煜霖宸骏腾跃承宗立新建国安邦振国振华少杰嘉伟家豪一鸣子墨思远志远博涛鑫磊子轩浩然".split("");
+  const FEMALE_CHARS = "芳娜静敏丽艳娟霞秀燕玲桂英华慧巧美佳琪悦欣怡婷雅琳涵雨萱薇蕾蕊菲琳梦洁诗涵思颖颖儿晓月欣妍若曦芷若语嫣雨桐梓涵一诺可欣思彤佳怡".split("");
+  const NEUTRAL_CHARS = "子文心然宇晨嘉思远清宁航泽安辰".split("");
   G.genName = function (gender) {
-    const s = G.pick(SURNAMES);
+    const s = Math.random() < 0.06 ? G.pick(COMPOUND) : G.pick(SURNAMES);
     const pool = gender === "男" ? MALE_CHARS : FEMALE_CHARS;
-    const n = Math.random() < 0.45 ? 2 : 1;
+    const n = Math.random() < 0.55 ? 2 : 1;
     let g = "";
     for (let i = 0; i < n; i++) g += G.pick(pool);
-    if (Math.random() < 0.08) g = G.pick(NEUTRAL_CHARS) + g;
+    if (Math.random() < 0.1) g = G.pick(NEUTRAL_CHARS) + g;
     return s + g;
   };
   G.SURNAMES = SURNAMES;

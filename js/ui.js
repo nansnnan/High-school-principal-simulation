@@ -527,8 +527,14 @@
             <div class="mini" style="margin-bottom:4px">健康状态：${G.healthLabel(s)}</div>
             <div class="bar g" style="margin-bottom:10px"><i style="width:${Math.round(s.health)}%"></i></div>
             <div class="mini" style="margin-bottom:4px">学习压力：${Math.round(s.stress)}</div>
-            <div class="bar y"><i style="width:${Math.round(s.stress)}%"></i></div>
-            <div class="hint" style="margin-top:8px">学习效率受心理与健康影响。压力过大会导致心理状态恶化，甚至休学。</div>
+            <div class="bar y" style="margin-bottom:10px"><i style="width:${Math.round(s.stress)}%"></i></div>
+            <div class="mini" style="margin-bottom:4px">饮食需求：${Math.round((s.needs && s.needs.food) || 100)}</div>
+            <div class="bar ${(s.needs && s.needs.food) < 25 ? "r" : "g"}" style="margin-bottom:6px"><i style="width:${Math.round((s.needs && s.needs.food) || 100)}%"></i></div>
+            <div class="mini" style="margin-bottom:4px">睡眠需求：${Math.round((s.needs && s.needs.sleep) || 100)}</div>
+            <div class="bar ${(s.needs && s.needs.sleep) < 25 ? "r" : "g"}" style="margin-bottom:6px"><i style="width:${Math.round((s.needs && s.needs.sleep) || 100)}%"></i></div>
+            <div class="mini" style="margin-bottom:4px">休息需求：${Math.round((s.needs && s.needs.rest) || 100)}</div>
+            <div class="bar ${(s.needs && s.needs.rest) < 25 ? "r" : "g"}"><i style="width:${Math.round((s.needs && s.needs.rest) || 100)}%"></i></div>
+            <div class="hint" style="margin-top:8px">学习效率受心理与健康影响。饮食、睡眠、休息等需求长期得不到满足会大幅拉低心理状态；不同性格的心理恢复速度不同，部分性格甚至难以自行恢复。</div>
           </div>
         </div>
         <div class="card" style="margin:12px 0 0;background:var(--panel2)">

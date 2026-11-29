@@ -197,20 +197,36 @@
   ];
 
 
-  // 学生性格：影响压力、心理恢复、学习效率与复读倾向
+  // 学生性格：影响压力、心理恢复速度、学习效率与复读倾向
+  // stress 压力倍率 / psy 心理恢复倍率 / study 学习效率 / repeat 复读倾向
+  // decay 每月心理自然下降 / vuln 需求未满足时的心理受损倍率
   G.PERSONALITIES = [
-    { k: "cheerful", n: "开朗", desc: "性格外向，心理恢复快，压力影响较小。", stress: 0.9, psy: 1.2, study: 1.0, repeat: 1.0 },
-    { k: "introvert", n: "内向", desc: "安静少言，心理波动小但恢复较慢。", stress: 0.95, psy: 0.85, study: 1.02, repeat: 1.0 },
-    { k: "disciplined", n: "自律", desc: "作息规律，学习效率高，压力积累慢。", stress: 0.85, psy: 1.1, study: 1.06, repeat: 0.9 },
-    { k: "careless", n: "散漫", desc: "随性自由，学习效率较低，但心态放松。", stress: 0.8, psy: 1.05, study: 0.94, repeat: 1.1 },
-    { k: "optimistic", n: "乐观", desc: "凡事往好处想，心理恢复快，抗压能力强。", stress: 0.88, psy: 1.25, study: 0.99, repeat: 0.95 },
-    { k: "sensitive", n: "敏感", desc: "心思细腻，心理波动大，容易受外界影响。", stress: 1.15, psy: 0.8, study: 1.02, repeat: 1.05 },
-    { k: "resilient", n: "坚韧", desc: "能吃苦，低谷中也能坚持，成绩稳步提升。", stress: 0.9, psy: 1.15, study: 1.04, repeat: 0.85 },
-    { k: "impatient", n: "急躁", desc: "性子急，压力上升快，但行动力强。", stress: 1.12, psy: 0.95, study: 1.03, repeat: 1.0 },
-    { k: "quiet", n: "文静", desc: "安静专注，学习稳定，社交较少。", stress: 0.95, psy: 1.0, study: 1.03, repeat: 1.0 },
-    { k: "ambitious", n: "要强", desc: "目标感强，学习效率高，但对自己要求高、压力大。", stress: 1.18, psy: 0.9, study: 1.07, repeat: 1.05 },
-    { k: "chill", n: "佛系", desc: "心态平和，压力小，但学习动力不足。", stress: 0.75, psy: 1.1, study: 0.92, repeat: 1.2 },
-    { k: "stubborn", n: "倔强", desc: "认准的事不轻易放弃，压力下容易钻牛角尖。", stress: 1.05, psy: 0.92, study: 1.03, repeat: 1.1 },
+    { k: "cheerful", n: "开朗", desc: "性格外向，心理恢复快，压力影响较小。", stress: 0.9, psy: 1.2, study: 1.0, repeat: 1.0, decay: 0, vuln: 0.85 },
+    { k: "introvert", n: "内向", desc: "安静少言，心理波动小但恢复较慢。", stress: 0.95, psy: 0.85, study: 1.02, repeat: 1.0, decay: 0.05, vuln: 1.1 },
+    { k: "disciplined", n: "自律", desc: "作息规律，学习效率高，压力积累慢。", stress: 0.85, psy: 1.1, study: 1.06, repeat: 0.9, decay: 0, vuln: 0.9 },
+    { k: "careless", n: "散漫", desc: "随性自由，学习效率较低，但心态放松。", stress: 0.8, psy: 1.05, study: 0.94, repeat: 1.1, decay: 0, vuln: 0.8 },
+    { k: "optimistic", n: "乐观", desc: "凡事往好处想，心理恢复快，抗压能力强。", stress: 0.88, psy: 1.25, study: 0.99, repeat: 0.95, decay: 0, vuln: 0.8 },
+    { k: "sensitive", n: "敏感", desc: "心思细腻，心理波动大，容易受外界影响。", stress: 1.15, psy: 0.8, study: 1.02, repeat: 1.05, decay: 0.1, vuln: 1.45 },
+    { k: "resilient", n: "坚韧", desc: "能吃苦，低谷中也能坚持，成绩稳步提升。", stress: 0.9, psy: 1.15, study: 1.04, repeat: 0.85, decay: 0, vuln: 0.8 },
+    { k: "impatient", n: "急躁", desc: "性子急，压力上升快，但行动力强。", stress: 1.12, psy: 0.95, study: 1.03, repeat: 1.0, decay: 0.05, vuln: 1.2 },
+    { k: "quiet", n: "文静", desc: "安静专注，学习稳定，社交较少。", stress: 0.95, psy: 1.0, study: 1.03, repeat: 1.0, decay: 0.05, vuln: 1.05 },
+    { k: "ambitious", n: "要强", desc: "目标感强，学习效率高，但对自己要求高、压力大。", stress: 1.18, psy: 0.9, study: 1.07, repeat: 1.05, decay: 0.05, vuln: 1.25 },
+    { k: "chill", n: "佛系", desc: "心态平和，压力小，但学习动力不足。", stress: 0.75, psy: 1.1, study: 0.92, repeat: 1.2, decay: 0, vuln: 0.85 },
+    { k: "stubborn", n: "倔强", desc: "认准的事不轻易放弃，压力下容易钻牛角尖。", stress: 1.05, psy: 0.92, study: 1.03, repeat: 1.1, decay: 0.03, vuln: 1.15 },
+    { k: "melancholy", n: "多愁善感", desc: "情绪起伏大，容易陷入低落，恢复很慢。", stress: 1.08, psy: 0.6, study: 0.98, repeat: 1.0, decay: 0.3, vuln: 1.5 },
+    { k: "solitary", n: "孤僻", desc: "习惯独来独往，心理很难被外界抚平。", stress: 1.0, psy: 0.5, study: 1.0, repeat: 1.0, decay: 0.3, vuln: 1.4 },
+    { k: "gloomy", n: "阴郁", desc: "长期心事重重，心理几乎难以自行恢复，甚至会持续下滑。", stress: 1.1, psy: 0.3, study: 0.96, repeat: 1.1, decay: 0.55, vuln: 1.6 },
+    { k: "easygoing", n: "随和", desc: "不争不抢，与人相处融洽，心态平稳。", stress: 0.9, psy: 1.15, study: 1.0, repeat: 1.0, decay: 0, vuln: 0.9 },
+    { k: "humorous", n: "幽默", desc: "爱开玩笑，能自我调节情绪，恢复很快。", stress: 0.85, psy: 1.3, study: 0.98, repeat: 0.9, decay: 0, vuln: 0.8 },
+    { k: "steady", n: "稳重", desc: "不急不躁，情绪稳定，遇事沉着。", stress: 0.95, psy: 1.1, study: 1.03, repeat: 1.0, decay: 0, vuln: 0.95 },
+    { k: "competitive", n: "好胜", desc: "凡事想争第一，动力足但压力大。", stress: 1.15, psy: 0.95, study: 1.05, repeat: 1.05, decay: 0.03, vuln: 1.2 },
+    { k: "idealist", n: "理想主义", desc: "心怀理想，现实受挫时容易失落，恢复偏慢。", stress: 0.95, psy: 0.7, study: 1.0, repeat: 1.0, decay: 0.2, vuln: 1.3 },
+    { k: "practical", n: "务实", desc: "注重实际，情绪平稳，善于调整。", stress: 1.0, psy: 1.05, study: 1.02, repeat: 0.95, decay: 0, vuln: 1.0 },
+    { k: "careful", n: "细心", desc: "做事一丝不苟，学习扎实，情绪温和。", stress: 0.95, psy: 1.05, study: 1.05, repeat: 0.95, decay: 0, vuln: 1.0 },
+    { k: "impulsive", n: "冲动", desc: "情绪来得快去得也快，但容易做出后悔的决定。", stress: 1.1, psy: 0.9, study: 1.0, repeat: 1.0, decay: 0.08, vuln: 1.25 },
+    { k: "warmhearted", n: "热心", desc: "乐于助人，在集体中获得支持，恢复快。", stress: 0.9, psy: 1.2, study: 1.0, repeat: 0.95, decay: 0, vuln: 0.85 },
+    { k: "perfectionist", n: "完美主义", desc: "追求极致，容不得瑕疵，压力极大且恢复慢。", stress: 1.22, psy: 0.75, study: 1.06, repeat: 1.1, decay: 0.15, vuln: 1.4 },
+    { k: "sociable", n: "合群", desc: "喜欢热闹，朋友多，情绪调节能力强。", stress: 0.88, psy: 1.18, study: 0.99, repeat: 0.95, decay: 0, vuln: 0.9 },
   ];
   G.PERSON_MAP = {};
   for (const x of G.PERSONALITIES) G.PERSON_MAP[x.k] = x;
@@ -229,8 +245,21 @@
     ambitious: ["熬夜刷完了整套理综", "给自己定了更高的目标", "盯着成绩单发了很久的呆"],
     chill: ["趴在栏杆上放空", "看了一节课外闲书", "对排名不太在意"],
     stubborn: ["为一道题和老师争了半天", "坚持用自己的一套方法复习", "别人劝也不听"],
+    melancholy: ["望着窗外发了很久的呆", "听着一首慢歌红了眼眶", "把心事都写进了日记"],
+    solitary: ["独自在操场角落坐着", "避开人群自己吃饭", "戴上了耳机不想说话"],
+    gloomy: ["一整天都提不起精神", "把自己关在宿舍里", "对什么都提不起兴趣"],
+    easygoing: ["和谁都能聊上几句", "笑着答应了帮同学的忙", "安静地看别人打闹"],
+    humorous: ["讲了句笑话逗笑全班", "把老师的口误编成了段子", "模仿同学逗得大家前仰后合"],
+    steady: ["不急不缓地完成作业", "把复习计划排得井井有条", "面对考试显得很从容"],
+    competitive: ["暗暗把同桌当成了对手", "名次下滑后加倍努力", "盯着排行榜看自己第几"],
+    idealist: ["谈起未来时眼睛发亮", "为一次失利的考试失落很久", "在作文里写下了自己的理想"],
+    practical: ["算着时间安排复习", "把错题按类型分类整理", "和同学讨论志愿填报"],
+    careful: ["把笔记整理得整整齐齐", "检查了三遍才交卷", "发现并订正了一个小错误"],
+    impulsive: ["一时冲动和同学吵了几句", "没想清楚就报名了竞赛", "下课后冲去打球忘了吃饭"],
+    warmhearted: ["帮同学打了一壶热水", "主动留下来擦黑板", "给生病的同桌带了药"],
+    perfectionist: ["因为一道错题懊恼了半天", "把作文改了第五遍", "对自己的作业要求近乎苛刻"],
+    sociable: ["组织大家一起去食堂", "在班级群里活跃气氛", "和几个同学约好周末出去玩"],
   };
-
   G.BOARDING_TYPES = [
     { k: "day", n: "全走读（无住宿）", desc: "所有学生每天通勤，不受宿舍床位限制。" },
     { k: "mixed", n: "走宿混校（有住宿但不全住）", desc: "宿舍床位有限，部分学生住宿、部分走读。" },

@@ -64,6 +64,7 @@
       hist: [],
       leaveCount: 0,
       boarding: false,
+      needs: { food: G.rand(80, 98), sleep: G.rand(80, 98), rest: G.rand(80, 98) },
       repeatCount: 0,
       repeat: false,
       lastGaokao: null,
@@ -128,10 +129,15 @@
   G.settleStudentMonth = function (stu, ctx) {
     if (stu.status === "毕业" || stu.status === "退学") return;
     if (stu.status === "休学") {
-      // 休学恢复
-      stu.psych = G.clamp(stu.psych + G.rand(1, 4) + ctx.psychBonus * 0.5, 5, 70);
-      stu.health = G.clamp(stu.health + G.rand(1, 3), 20, 100);
-      if (stu.psych > 40 && stu.health > 55) {
+      // 休学恢复：在家休养，需求逐步恢复
+      stu.psych = G.clamp(stu.psych + G.rand(3, 6) + ctx.psychBonus * 0.5, 5, 75);
+      stu.health = G.clamp(stu.health + G.rand(2, 4), 20, 100);
+      if (stu.needs) {
+        stu.needs.food = G.clamp(stu.needs.food + 25, 0, 100);
+        stu.needs.sleep = G.clamp(stu.needs.sleep + 25, 0, 100);
+        stu.needs.rest = G.clamp(stu.needs.rest + 20, 0, 100);
+      }
+      if (stu.psych > 35 && stu.health > 50) {
         stu.status = "在读";
         stu.depressLock = false;
         stu.notes.push({ y: ctx.year, m: ctx.month, t: "复学" });
@@ -184,11 +190,11 @@
     if (stu.boarding) target += 3;
     stu.stress = G.clamp(stu.stress + (target - stu.stress) * 0.35, 0, 100);
 
-    const psyTarget = 86 - stu.stress * 0.82 - gradePressure * 0.25 + ctx.psychBonus + ctx.activityBoost * 6 - 4;
+    const psyTarget = 88 - stu.stress * 0.78 - gradePressure * 0.25 + ctx.psychBonus + ctx.activityBoost * 6 - 4;
     if (stu.depressLock) {
       stu.psych = G.clamp(stu.psych + (Math.min(30, psyTarget) - stu.psych) * 0.012 * (person.psy || 1) - 0.2, 3, 45);
     } else {
-      stu.psych = G.clamp(stu.psych + (psyTarget - stu.psych) * 0.09 * (person.psy || 1), 3, 100);
+      stu.psych = G.clamp(stu.psych + (psyTarget - stu.psych) * 0.11 * (person.psy || 1), 3, 100);
       if (stu.psych < 12) {
         stu.depressLock = true;
         stu.notes.push({ y: ctx.year, m: ctx.month, t: "陷入抑郁" });
@@ -196,14 +202,35 @@
       }
     }
 
+    // 生理需求：饮食、睡眠、休息
+    if (!stu.needs) stu.needs = { food: 80, sleep: 80, rest: 80 };
+    const fac = (G.game && G.game.facilities) || {};
+    const nd = stu.needs;
+    nd.food = G.clamp(nd.food - 16 + (fac.canteen || 0) * 9, 0, 100);
+    nd.sleep = G.clamp(nd.sleep - 16 + (stu.boarding ? (fac.dorm || 0) * 9 : 16), 0, 100);
+    nd.rest = G.clamp(nd.rest - 12 + (fac.gym || 0) * 4 + (fac.psych || 0) * 2 + ctx.activityBoost * 2, 0, 100);
+    let unmet = 0;
+    const missing = [];
+    if (nd.food < 20) { unmet++; missing.push("饮食"); }
+    if (nd.sleep < 20) { unmet++; missing.push("睡眠"); }
+    if (nd.rest < 20) { unmet++; missing.push("休息"); }
+    if (unmet > 0) {
+      const loss = (3 + unmet * 1.5) * (person.vuln || 1);
+      stu.psych = G.clamp(stu.psych - loss, 0, 100);
+      stu.health = G.clamp(stu.health - 3 * unmet, 0, 100);
+      stu.notes.push({ y: ctx.year, m: ctx.month, t: `${missing.join("、")}需求长期未被满足，心理状态大幅下降` });
+    }
+    // 性格带来的心理自然波动
+    stu.psych = G.clamp(stu.psych - (person.decay || 0), 0, 100);
+
     const healthTarget = 75 - stu.stress * 0.3 + ctx.canteenBonus + ctx.clinicBonus +
       (ctx.dormOk ? 4 : -6) + ctx.activityBoost * 4;
     stu.health = G.clamp(stu.health + (healthTarget - stu.health) * 0.12, 5, 100);
 
     // 休学判定
-    if (stu.psych < 20) stu.lowPsychMonths++;
+    if (stu.psych < 15) stu.lowPsychMonths++;
     else stu.lowPsychMonths = Math.max(0, stu.lowPsychMonths - 1);
-    if (stu.lowPsychMonths >= 2 && stu.status === "在读") {
+    if (stu.lowPsychMonths >= 2 && stu.status === "在读" && Math.random() < 0.6) {
       stu.status = "休学";
       stu.notes.push({ y: ctx.year, m: ctx.month, t: "因心理问题休学" });
       G.addLog(`${stu.name} 因心理问题休学`, "warn");
