@@ -593,6 +593,42 @@
       (n, p) => `${n}和同桌小声讨论${p.subject}题`,
       (n, p) => `${n}被老师点名回答问题，答对了`,
       (n) => `${n}在课上偷偷看课外书`,
+      (n) => `${n}把老师讲的要点抄在便签上`,
+      (n) => `${n}和同桌传了一张纸条`,
+      (n) => `${n}举手提出一个让老师称赞的问题`,
+      (n) => `${n}在草稿纸上反复演算`,
+      (n) => `${n}望着黑板走神了好一会儿`,
+    ],
+    pe: [
+      (n) => `${n}在体育课上绕操场跑圈`,
+      (n) => `${n}和同学打了一场篮球`,
+      (n) => `${n}练习立定跳远`,
+      (n) => `${n}在树荫下休息喝水`,
+      (n) => `${n}被体育老师表扬动作标准`,
+      (n) => `${n}踢了一场足球，满头大汗`,
+      (n) => `${n}在跳绳测试中拿了满分`,
+    ],
+    art: [
+      (n) => `${n}在音乐课上跟着伴奏唱歌`,
+      (n) => `${n}在美术课上画了一幅素描`,
+      (n) => `${n}认真练习合唱的声部`,
+      (n) => `${n}把画作拿给同学看，得到夸奖`,
+      (n) => `${n}在琴房练了一会儿琴`,
+    ],
+    lab: [
+      (n) => `${n}在实验室小心地做着滴定实验`,
+      (n) => `${n}观察显微镜下的细胞`,
+      (n) => `${n}和组员一起连接电路`,
+      (n) => `${n}记录下实验数据`,
+      (n) => `${n}不小心打翻了一支试管，尴尬地笑了`,
+    ],
+    exam: [
+      (n) => `${n}在考场上埋头答题`,
+      (n) => `${n}做完试卷后仔细检查`,
+      (n) => `${n}被一道大题难住，咬着笔杆`,
+      (n) => `${n}提前交卷走出了考场`,
+      (n) => `${n}考试时有点紧张，手心出汗`,
+      (n) => `${n}考完后和同学对答案`,
     ],
     break: [
       (n) => `${n}和同学在走廊聊天`,
@@ -600,12 +636,20 @@
       (n) => `${n}在座位上补作业`,
       (n) => `${n}趴在桌上休息了一会儿`,
       (n) => `${n}在教室门口晒太阳`,
+      (n) => `${n}去老师办公室问了道题`,
+      (n) => `${n}和同桌分享了一包零食`,
+      (n) => `${n}在走廊上看远处的操场`,
+      (n) => `${n}擦黑板时弄得满手粉笔灰`,
+      (n) => `${n}在课桌上刻下了一句励志的话`,
     ],
     lunch: [
       (n) => `${n}在食堂吃饭`,
       (n) => `${n}回宿舍午休`,
       (n) => `${n}在操场边散步`,
       (n) => `${n}在教室趴着睡午觉`,
+      (n) => `${n}排队打了一份红烧肉`,
+      (n) => `${n}和同学边吃边聊`,
+      (n) => `${n}饭后在校园里走了两圈`,
     ],
     evening: [
       (n) => `${n}在晚自习复习数学`,
@@ -613,34 +657,55 @@
       (n) => `${n}在晚自习整理错题本`,
       (n) => `${n}在晚自习刷理综卷`,
       (n) => `${n}在晚自习看小说，被值班老师提醒`,
+      (n) => `${n}在晚自习向同学请教一道物理题`,
+      (n) => `${n}在晚自习写完了当天的作业`,
+      (n) => `${n}晚自习时困得直点头`,
+      (n) => `${n}在晚自习默写古诗`,
+      (n) => `${n}在晚自习结束后还留在教室`,
     ],
     morning: [
       (n) => `${n}在早读大声朗读课文`,
       (n) => `${n}在早读背古文`,
       (n) => `${n}早读来迟了，匆匆坐下`,
+      (n) => `${n}领着全班一起早读`,
+      (n) => `${n}在早读时偷偷补觉`,
+      (n) => `${n}在早读默写单词`,
     ],
     holiday: [
       (n) => `${n}放假在家休息`,
       (n) => `${n}和家人出门逛街`,
       (n) => `${n}在图书馆自习`,
       (n) => `${n}约同学打球`,
+      (n) => `${n}在家帮父母做家务`,
+      (n) => `${n}补看了落下的网课`,
+      (n) => `${n}和朋友去看了场电影`,
+      (n) => `${n}一觉睡到了中午`,
     ],
     online: [
       (n) => `${n}在家上网课，认真听讲`,
       (n) => `${n}上网课时悄悄摸鱼`,
       (n) => `${n}网络卡顿，反复重连`,
+      (n) => `${n}把网课投屏到电视上`,
+      (n) => `${n}边上网课边吃早饭`,
+      (n) => `${n}在评论区回答了老师的问题`,
     ],
     night: [
       (n) => `${n}已经就寝`,
       (n) => `${n}在宿舍刷题到很晚`,
       (n) => `${n}翻来覆去睡不着`,
+      (n) => `${n}打着手电筒看小说`,
+      (n) => `${n}和室友小声聊着天`,
+      (n) => `${n}在阳台上吹风`,
+      (n) => `${n}借着走廊的灯背单词`,
     ],
   };
 
   const FEED_TYPE = {
     class: "study", break: "life", lunch: "life", evening: "study",
     morning: "study", holiday: "life", online: "study", night: "life",
+    pe: "life", art: "life", lab: "study", exam: "study",
   };
+  const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 
   G.pushStudentFeed = function () {
     const g = G.game;
@@ -649,25 +714,57 @@
     const day = g.time.day, minute = g.time.minute;
     const p = G.currentPeriod(day, minute);
     let s = active[Math.floor(Math.random() * active.length)];
+    const person = G.personalityOf(s);
     let text = "";
     let type = FEED_TYPE[p.k] || "life";
+    const rand = Math.random();
+
     // 特殊状态优先
     const sick = active.filter((x) => x.health < 50);
     const sad = active.filter((x) => x.psych < 30);
-    const rand = Math.random();
     if (sick.length && rand < 0.12) {
       s = sick[Math.floor(Math.random() * sick.length)];
       text = `${s.name}身体不适，去医务室看了看`;
       type = "health";
-    } else if (sad.length && rand < 0.2) {
+    } else if (sad.length && rand < 0.22) {
       s = sad[Math.floor(Math.random() * sad.length)];
       text = `${s.name}情绪低落，一个人坐在角落里`;
       type = "mind";
-    } else {
-      const pool = FEED_TEMPLATES[p.k] || FEED_TEMPLATES.break;
-      text = pool[Math.floor(Math.random() * pool.length)](s.name, p);
-      if (p.k === "class" && Math.random() < 0.06) { text = `${s.name}在${p.subject}课上说话，被老师批评`; type = "discipline"; }
+    } else if (rand < 0.42) {
+      // 性格专属行为
+      const pool = (G.PERSON_FEED[s.personality] || []);
+      if (pool.length && p.k !== "night") {
+        text = `${s.name}${pick(pool)}`;
+        type = p.k === "class" || p.k === "evening" ? "study" : "life";
+      }
     }
+
+    if (!text) {
+      // 考试日
+      const t = G.dateFromDay(day);
+      const examToday = (g.policies.exams || []).some((e) => e.enabled && e.month === t.m && e.day === t.d);
+      if (examToday && minute >= 540 && minute <= 1020 && Math.random() < 0.6) {
+        text = pick(FEED_TEMPLATES.exam)(s.name);
+        type = "study";
+      }
+    }
+
+    if (!text) {
+      let key = p.k;
+      if (p.k === "class") {
+        if (/体育/.test(p.subject)) key = "pe";
+        else if (/音乐|美术/.test(p.subject)) key = "art";
+        else if (/物理|化学|生物/.test(p.subject) && Math.random() < 0.45) key = "lab";
+      }
+      const pool = FEED_TEMPLATES[key] || FEED_TEMPLATES.break;
+      text = pick(pool)(s.name, p);
+      type = FEED_TYPE[key] || type;
+      if (p.k === "class" && Math.random() < 0.05) {
+        text = `${s.name}在${p.subject}课上说话，被老师批评`;
+        type = "discipline";
+      }
+    }
+
     g.feed = g.feed || [];
     g.feed.unshift({ day, minute, name: s.name, text, type });
     if (g.feed.length > 120) g.feed.length = 120;

@@ -196,6 +196,41 @@
     { key: "guoqing", name: "国庆节", type: "festival", note: "10月1日" },
   ];
 
+
+  // 学生性格：影响压力、心理恢复、学习效率与复读倾向
+  G.PERSONALITIES = [
+    { k: "cheerful", n: "开朗", desc: "性格外向，心理恢复快，压力影响较小。", stress: 0.9, psy: 1.2, study: 1.0, repeat: 1.0 },
+    { k: "introvert", n: "内向", desc: "安静少言，心理波动小但恢复较慢。", stress: 0.95, psy: 0.85, study: 1.02, repeat: 1.0 },
+    { k: "disciplined", n: "自律", desc: "作息规律，学习效率高，压力积累慢。", stress: 0.85, psy: 1.1, study: 1.06, repeat: 0.9 },
+    { k: "careless", n: "散漫", desc: "随性自由，学习效率较低，但心态放松。", stress: 0.8, psy: 1.05, study: 0.94, repeat: 1.1 },
+    { k: "optimistic", n: "乐观", desc: "凡事往好处想，心理恢复快，抗压能力强。", stress: 0.88, psy: 1.25, study: 0.99, repeat: 0.95 },
+    { k: "sensitive", n: "敏感", desc: "心思细腻，心理波动大，容易受外界影响。", stress: 1.15, psy: 0.8, study: 1.02, repeat: 1.05 },
+    { k: "resilient", n: "坚韧", desc: "能吃苦，低谷中也能坚持，成绩稳步提升。", stress: 0.9, psy: 1.15, study: 1.04, repeat: 0.85 },
+    { k: "impatient", n: "急躁", desc: "性子急，压力上升快，但行动力强。", stress: 1.12, psy: 0.95, study: 1.03, repeat: 1.0 },
+    { k: "quiet", n: "文静", desc: "安静专注，学习稳定，社交较少。", stress: 0.95, psy: 1.0, study: 1.03, repeat: 1.0 },
+    { k: "ambitious", n: "要强", desc: "目标感强，学习效率高，但对自己要求高、压力大。", stress: 1.18, psy: 0.9, study: 1.07, repeat: 1.05 },
+    { k: "chill", n: "佛系", desc: "心态平和，压力小，但学习动力不足。", stress: 0.75, psy: 1.1, study: 0.92, repeat: 1.2 },
+    { k: "stubborn", n: "倔强", desc: "认准的事不轻易放弃，压力下容易钻牛角尖。", stress: 1.05, psy: 0.92, study: 1.03, repeat: 1.1 },
+  ];
+  G.PERSON_MAP = {};
+  for (const x of G.PERSONALITIES) G.PERSON_MAP[x.k] = x;
+
+  // 性格专属行为
+  G.PERSON_FEED = {
+    cheerful: ["在走廊里和同学说笑", "主动帮同学讲题", "带头组织了一场课间小游戏"],
+    introvert: ["一个人静静看书", "在角落默默做题", "课间很少说话，只是听着"],
+    disciplined: ["按计划完成了今天的复习", "提前预习了明天的课程", "把错题整理进本子"],
+    careless: ["作业又拖到最后才写", "上课时偷偷玩了会儿手机", "把课本落在宿舍了"],
+    optimistic: ["考砸了也笑着说下次再来", "鼓励同桌别灰心", "哼着歌走进教室"],
+    sensitive: ["因为一句玩笑闷闷不乐", "在意同学对自己的看法", "眼圈有点红"],
+    resilient: ["模拟考失利后继续埋头苦学", "膝盖擦伤了还在坚持跑操", "失败了也不肯服输"],
+    impatient: ["做题卡住时急得抓头发", "催着同学快点去食堂", "因为排队和同学拌了嘴"],
+    quiet: ["安静地在图书馆自习", "认真做着手抄笔记", "轻声问了老师一道题"],
+    ambitious: ["熬夜刷完了整套理综", "给自己定了更高的目标", "盯着成绩单发了很久的呆"],
+    chill: ["趴在栏杆上放空", "看了一节课外闲书", "对排名不太在意"],
+    stubborn: ["为一道题和老师争了半天", "坚持用自己的一套方法复习", "别人劝也不听"],
+  };
+
   G.BOARDING_TYPES = [
     { k: "day", n: "全走读（无住宿）", desc: "所有学生每天通勤，不受宿舍床位限制。" },
     { k: "mixed", n: "走宿混校（有住宿但不全住）", desc: "宿舍床位有限，部分学生住宿、部分走读。" },

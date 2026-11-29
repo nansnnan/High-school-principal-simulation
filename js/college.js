@@ -311,6 +311,8 @@
     else if (u === "本科院校") p = 0.33;
     else if (u === "一本院校") p = 0.16;
     else p = 0.07;
+    const person = G.personalityOf(s);
+    p = G.clamp(p * (person.repeat || 1), 0.02, 0.8);
     return Math.random() < p;
   };
 

@@ -516,6 +516,7 @@
             <div class="kv"><span class="k">状态</span><span class="v"><span class="pill ${statusPills[0]}">${s.status}</span>${s.repeat ? ' <span class="pill purple">复读生</span>' : ''}</span></div>
             ${s.repeat ? `<div class="kv"><span class="k">复读</span><span class="v">第 ${s.repeatCount} 次${s.lastGaokao ? `，上次高考 ${s.lastGaokao.score} 分` : ""}</span></div>` : ""}
             <div class="kv"><span class="k">住宿</span><span class="v">${s.boarding ? "住校" : "走读"}</span></div>
+            <div class="kv"><span class="k">性格</span><span class="v">${G.personalityOf(s).n} <span class="mini">${G.esc(G.personalityOf(s).desc)}</span></span></div>
             <div class="kv"><span class="k">分科</span><span class="v">${s.stream ? (s.stream === "phys" ? "物理类（"+s.subj.slice(3).join("、")+"）" : "历史类（"+s.subj.slice(3).join("、")+"）") : "未选科（高一第一学期）"}</span></div>
             <div class="kv"><span class="k">想上的大学</span><span class="v">${G.esc(s.wantU || "尚未确定")}</span></div>
             <div class="kv"><span class="k">想选的专业</span><span class="v">${G.esc(s.wantM || "尚未确定")}</span></div>

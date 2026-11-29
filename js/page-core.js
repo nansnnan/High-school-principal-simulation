@@ -275,7 +275,7 @@
           </div>
           <div class="tbl-wrap">
             <table class="tbl">
-              <thead><tr><th>姓名</th><th>性别</th><th>年级/班级</th><th>分科</th><th>总分</th><th>心理</th><th>健康</th><th>状态</th><th></th></tr></thead>
+              <thead><tr><th>姓名</th><th>性别</th><th>年级/班级</th><th>分科</th><th>性格</th><th>总分</th><th>心理</th><th>健康</th><th>状态</th><th></th></tr></thead>
               <tbody>
                 ${shown.length ? shown.map(s => {
                   const pi = G.psychIndex(s.psych);
@@ -284,13 +284,14 @@
                     <td>${s.gender}</td>
                     <td>高${["一", "二", "三"][s.grade - 1] || "-"} · ${s.cls || "—"}${s.repeat ? ' <span class="pill purple">复读</span>' : ''} <span class="mini">${s.boarding ? "住校" : "走读"}</span></td>
                     <td>${s.stream ? (s.stream === "phys" ? "物理类" : "历史类") : `<span class="mini">未选科</span>`}</td>
+                    <td>${G.personalityOf(s).n}</td>
                     <td class="mono">${s.total.toFixed(0)}</td>
                     <td style="color:${G.PSYCH_COLOR[pi]}">${G.PSYCH_LEVELS[pi]}</td>
                     <td style="color:${s.health >= 50 ? "var(--green)" : "var(--red)"}">${G.healthLabel(s)}</td>
                     <td><span class="pill ${s.status === "在读" ? "green" : s.status === "休学" ? "purple" : "orange"}">${s.status}</span></td>
                     <td><span class="mini">详情 ›</span></td>
                   </tr>`;
-                }).join("") : `<tr><td colspan="9" class="empty">暂无学生。请等待招生或前往招生页面。</td></tr>`}
+                }).join("") : `<tr><td colspan="10" class="empty">暂无学生。请等待招生或前往招生页面。</td></tr>`}
               </tbody>
             </table>
           </div>

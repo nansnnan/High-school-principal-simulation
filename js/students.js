@@ -2,6 +2,14 @@
 (function () {
   const G = window.G;
 
+  G.personalityOf = function (stu) {
+    if (!stu.personality) {
+      const rnd = G.seeded("person" + stu.id);
+      stu.personality = G.PERSONALITIES[Math.floor(rnd() * G.PERSONALITIES.length)].k;
+    }
+    return G.PERSON_MAP[stu.personality] || G.PERSONALITIES[0];
+  };
+
   G.psychIndex = function (v) {
     if (v >= 85) return 0;
     if (v >= 70) return 1;
@@ -27,8 +35,10 @@
       const full = G.SUBJECT_FULL[sub];
       sc[sub] = G.clamp(full * (ab / 750) * 0.93 + G.gauss(0, full * 0.035), full * 0.22, full * 0.96);
     }
+    const person = G.PERSONALITIES[Math.floor(Math.random() * G.PERSONALITIES.length)];
     const stu = {
       id: G.game.nextStuId++,
+      personality: person.k,
       name: G.genName(gender),
       gender,
       birth: enrollYear - 15 - (Math.random() < 0.25 ? 1 : 0),
@@ -137,6 +147,7 @@
     }
 
     const grade = stu.grade;
+    const person = G.personalityOf(stu);
     const studyMin = stu.boarding ? (ctx.studyMinBoard || ctx.studyMinutes) : ctx.studyMinutes;
     const subs = stu.subj || G.SUBJECTS;
     const psyIdx = G.psychIndex(stu.psych);
@@ -144,7 +155,7 @@
     const healthFactor = stu.health >= 50 ? 1 : 0.82;
     const inClass = ctx.inClassRatio; // 0-1
     let eff = ctx.teacherFactor * ctx.facilityFactor * psychFactor * healthFactor *
-      (0.25 + 0.75 * inClass) * ctx.activityBoost;
+      (0.25 + 0.75 * inClass) * ctx.activityBoost * (person.study || 1);
     if (stu.repeat) {
       eff *= 0.7;
       stu.stress = G.clamp(stu.stress + 2, 0, 100);
@@ -168,16 +179,16 @@
     const gradePressure = grade >= 3 ? 18 : grade === 2 ? 8 : 2;
     const crowd = Math.max(0, ctx.classSize - 50) * 0.6;
     const examP = ctx.examPressure;
-    let target = 35 + gradePressure + (studyHours - 8) * 6 + crowd + examP - ctx.relaxBonus;
+    let target = 35 + (gradePressure + (studyHours - 8) * 6 + crowd + examP) * (person.stress || 1) - ctx.relaxBonus;
     // 住宿生封闭管理，压力略高
     if (stu.boarding) target += 3;
     stu.stress = G.clamp(stu.stress + (target - stu.stress) * 0.35, 0, 100);
 
     const psyTarget = 86 - stu.stress * 0.82 - gradePressure * 0.25 + ctx.psychBonus + ctx.activityBoost * 6 - 4;
     if (stu.depressLock) {
-      stu.psych = G.clamp(stu.psych + (Math.min(30, psyTarget) - stu.psych) * 0.012 - 0.2, 3, 45);
+      stu.psych = G.clamp(stu.psych + (Math.min(30, psyTarget) - stu.psych) * 0.012 * (person.psy || 1) - 0.2, 3, 45);
     } else {
-      stu.psych = G.clamp(stu.psych + (psyTarget - stu.psych) * 0.09, 3, 100);
+      stu.psych = G.clamp(stu.psych + (psyTarget - stu.psych) * 0.09 * (person.psy || 1), 3, 100);
       if (stu.psych < 12) {
         stu.depressLock = true;
         stu.notes.push({ y: ctx.year, m: ctx.month, t: "陷入抑郁" });
