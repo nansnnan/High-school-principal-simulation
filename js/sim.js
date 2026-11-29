@@ -249,6 +249,21 @@
   // ---------- 日程 ----------
   G.onNewDay = function (day) {
     const g = G.game;
+    // 丢脸事件的心理恢复（数日内回到原水平）
+    if (g.shameIds && g.shameIds.length) {
+      const remain = [];
+      for (const id of g.shameIds) {
+        const s = g.students.find((x) => x.id === id);
+        if (!s || !s.shame) continue;
+        if (day >= s.shame.until) {
+          s.shame = null;
+          continue;
+        }
+        s.psych = G.clamp(s.psych + s.shame.amount / Math.max(1, s.shame.until - s.shame.start), 0, 100);
+        remain.push(id);
+      }
+      g.shameIds = remain;
+    }
     const t = G.dateFromDay(day);
     const year = t.y, m = t.m, d = t.d;
 
@@ -814,11 +829,50 @@
   };
   const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 
+  const SHAME_TEMPLATES = [
+    (n) => `${n}没来得及上厕所，弄脏了裤子，红着脸跑回宿舍`,
+    (n) => `${n}在讲台前绊了一跤，全班哄堂大笑`,
+    (n) => `${n}上课回答问题答非所问，被同学笑了好久`,
+    (n) => `${n}衣服穿反了，一上午都没人提醒`,
+    (n) => `${n}打饭时把汤洒了一身`,
+    (n) => `${n}在操场上摔了个四脚朝天`,
+    (n) => `${n}紧张之下把老师叫成了“妈妈”`,
+    (n) => `${n}上台演讲到一半忘词了，尴尬地站着`,
+    (n) => `${n}书包拉链没拉，东西撒了一地`,
+    (n) => `${n}被老师当众批评，脸红到了脖子根`,
+    (n) => `${n}体育课上裤子撕裂了，捂着跑回教室`,
+    (n) => `${n}走错了教室，发现后尴尬地退了出来`,
+    (n) => `${n}在走廊撞到人，把对方的书撞了一地`,
+    (n) => `${n}唱歌跑调被全班听见，恨不得钻地缝`,
+  ];
+
   G.pushStudentFeed = function () {
     const g = G.game;
     const active = g.students.filter((s) => s.status === "在读");
     if (!active.length) return;
     const day = g.time.day, minute = g.time.minute;
+
+    // 丢脸（出糗）：心理短暂大幅下降，数日内恢复
+    if (Math.random() < 0.006) {
+      const pool = active.filter((x) => !x.shame);
+      if (pool.length) {
+        const s = pool[Math.floor(Math.random() * pool.length)];
+        const person = G.personalityOf(s);
+        const days = G.clamp(Math.round(7 * (1.2 - person.psy * 0.4)), 5, 9);
+        const pen = (10 + Math.random() * 10) * (person.vuln || 1);
+        s.shame = { start: day, until: day + days, base: s.psych, amount: pen };
+        s.psych = G.clamp(s.psych - pen, 0, 100);
+        g.shameIds = g.shameIds || [];
+        if (!g.shameIds.includes(s.id)) g.shameIds.push(s.id);
+        const text = pick(SHAME_TEMPLATES)(s.name);
+        s.notes.push({ y: G.dateFromDay(day).y, m: G.dateFromDay(day).m, t: text + "（出糗）" });
+        g.feed = g.feed || [];
+        g.feed.unshift({ day, minute, name: s.name, text, type: "shame" });
+        if (g.feed.length > 120) g.feed.length = 120;
+        return;
+      }
+    }
+
     const p = G.currentPeriod(day, minute);
     let s = active[Math.floor(Math.random() * active.length)];
     const person = G.personalityOf(s);

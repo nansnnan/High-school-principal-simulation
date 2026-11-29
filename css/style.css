@@ -322,4 +322,5 @@ canvas.chart { display: block; max-width: 100%; }
 .feed-dot.ft-health { background: #bf7a2a; }
 .feed-dot.ft-mind { background: #7d5a9e; }
 .feed-dot.ft-discipline { background: #b34a3a; }
+.feed-dot.ft-shame { background: #c02a6a; }
 .feed-text { flex: 1; color: var(--text); }
