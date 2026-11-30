@@ -378,56 +378,130 @@
     const g = G.game;
     const dpr = window.devicePixelRatio || 1;
     const rect = canvas.getBoundingClientRect();
-    const W = Math.max(300, rect.width);
-    const H = Math.max(240, rect.height || 280);
+    const W = Math.max(320, rect.width);
+    const H = Math.max(360, rect.height || 400);
     canvas.width = W * dpr; canvas.height = H * dpr;
     const ctx = canvas.getContext("2d");
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, W, H);
     ctx.fillStyle = "#eef3e4"; ctx.fillRect(0, 0, W, H);
+
     const t = G.dateFromDay(g.time.day);
     const clim = G.climateOf(g.cfg.provCode, g.cfg.cityCode);
     let season = "autumn";
     if (t.m >= 5 && t.m <= 9) season = "summer";
     else if (clim.winter && (t.m >= 11 || t.m <= 2)) season = "winter";
+    const seasonName = season === "summer" ? "夏季" : season === "winter" ? "冬季" : "秋季";
+    ctx.fillStyle = "#4a3b26"; ctx.font = "12px sans-serif"; ctx.textAlign = "left";
+    ctx.fillText(`${clim.name}地区 · ${seasonName}校服`, 10, 16);
+
     const active = g.students.filter((s) => s.status === "在读");
-    const picks = active.slice().sort(() => Math.random() - 0.5).slice(0, 8);
-    const per = W / Math.max(1, picks.length);
-    picks.forEach((s, i) => {
-      const cx = per * (i + 0.5);
-      const cy = H * 0.62;
-      // 上衣颜色
-      let top = "#7fa6d9";
-      if (season === "summer") top = "#8ec3e6";
-      else if (season === "winter") top = "#43506b";
+    const males = active.filter((s) => s.gender === "男").slice(0, 6);
+    const females = active.filter((s) => s.gender === "女").slice(0, 6);
+    while (males.length < 6) males.push({ name: "—", gender: "男" });
+    while (females.length < 6) females.push({ name: "—", gender: "女" });
+
+    const draw = (stu, x, baseY, scale) => {
+      const sex = stu.gender === "男";
+      const skin = "#f0cfae", hair = "#2b1d12";
+      const main = season === "summer" ? "#8fc3e6" : season === "winter" ? "#3c4c6b" : "#4a6fa5";
+      const trim = "#f6f6f6";
+      const pants = season === "summer" ? "#5b6f9e" : "#2f3f5f";
+      const shoe = "#3a3a3a";
+      const k = scale;
       // 腿
-      ctx.fillStyle = "#3c3c3c";
-      ctx.fillRect(cx - 9, cy + 26, 7, 30);
-      ctx.fillRect(cx + 2, cy + 26, 7, 30);
-      // 身体
-      ctx.fillStyle = top;
-      ctx.fillRect(cx - 16, cy - 6, 32, 38);
-      // 手臂
-      ctx.fillStyle = top;
-      ctx.fillRect(cx - 24, cy - 4, 8, 28);
-      ctx.fillRect(cx + 16, cy - 4, 8, 28);
-      // 裙子（女生）
-      if (s.gender === "女") {
-        ctx.fillStyle = season === "winter" ? "#3a4560" : "#5b6f9e";
+      const hipY = baseY - 46 * k;
+      const ankleY = baseY - 6 * k;
+      ctx.fillStyle = season === "summer" && sex ? pants : pants;
+      ctx.fillRect(x - 9 * k, hipY, 17 * k, ankleY - hipY);
+      // 短裤（男生夏季）露出小腿
+      if (season === "summer") {
+        ctx.fillStyle = pants; ctx.fillRect(x - 9 * k, hipY, 17 * k, 16 * k);
+        ctx.fillStyle = skin; ctx.fillRect(x - 8 * k, hipY + 16 * k, 7 * k, ankleY - hipY - 16 * k);
+        ctx.fillRect(x + 1 * k, hipY + 16 * k, 7 * k, ankleY - hipY - 16 * k);
+      }
+      // 鞋
+      ctx.fillStyle = shoe;
+      ctx.fillRect(x - 11 * k, ankleY, 10 * k, 5 * k);
+      ctx.fillRect(x + 1 * k, ankleY, 10 * k, 5 * k);
+      // 裙子（女生夏季）
+      if (season === "summer" && !sex) {
+        ctx.fillStyle = "#5b6f9e";
         ctx.beginPath();
-        ctx.moveTo(cx - 18, cy + 26); ctx.lineTo(cx + 18, cy + 26);
-        ctx.lineTo(cx + 12, cy + 40); ctx.lineTo(cx - 12, cy + 40);
+        ctx.moveTo(x - 12 * k, hipY);
+        ctx.lineTo(x + 12 * k, hipY);
+        ctx.lineTo(x + 16 * k, hipY + 20 * k);
+        ctx.lineTo(x - 16 * k, hipY + 20 * k);
         ctx.closePath(); ctx.fill();
       }
+      // 身体（校服上衣）
+      const bodyTop = baseY - 84 * k;
+      const bodyBot = hipY + 2 * k;
+      const bw = (season === "winter" ? 22 : 19) * k;
+      ctx.fillStyle = main;
+      ctx.fillRect(x - bw, bodyTop, bw * 2, bodyBot - bodyTop);
+      // 白色条纹（运动服风格）
+      ctx.fillStyle = trim;
+      ctx.fillRect(x - bw, bodyTop + (bodyBot - bodyTop) * 0.55, bw * 2, 3 * k);
+      ctx.fillRect(x - bw * 0.35, bodyTop, 2 * k, bodyBot - bodyTop);
+      // 领子
+      ctx.fillStyle = trim;
+      ctx.beginPath();
+      ctx.moveTo(x - 6 * k, bodyTop); ctx.lineTo(x + 6 * k, bodyTop);
+      ctx.lineTo(x, bodyTop + 7 * k); ctx.closePath(); ctx.fill();
+      // 冬季棉服更厚（加毛领）
+      if (season === "winter") {
+        ctx.fillStyle = "#d9d3c4";
+        ctx.fillRect(x - bw, bodyTop - 3 * k, bw * 2, 5 * k);
+      }
+      // 手臂
+      const armTop = bodyTop + 5 * k;
+      if (season === "summer") {
+        ctx.fillStyle = main; // 短袖
+        ctx.fillRect(x - bw - 5 * k, armTop, 6 * k, 12 * k);
+        ctx.fillRect(x + bw - 1 * k, armTop, 6 * k, 12 * k);
+        ctx.fillStyle = skin;
+        ctx.fillRect(x - bw - 5 * k, armTop + 12 * k, 5 * k, 10 * k);
+        ctx.fillRect(x + bw - 1 * k, armTop + 12 * k, 5 * k, 10 * k);
+      } else {
+        ctx.fillStyle = main;
+        ctx.fillRect(x - bw - 5 * k, armTop, 6 * k, 26 * k);
+        ctx.fillRect(x + bw - 1 * k, armTop, 6 * k, 26 * k);
+        ctx.fillStyle = skin;
+        ctx.fillRect(x - bw - 5 * k, armTop + 26 * k, 5 * k, 4 * k);
+        ctx.fillRect(x + bw - 1 * k, armTop + 26 * k, 5 * k, 4 * k);
+      }
+      // 脖子
+      ctx.fillStyle = skin;
+      ctx.fillRect(x - 3 * k, bodyTop - 6 * k, 6 * k, 7 * k);
       // 头
-      ctx.beginPath(); ctx.arc(cx, cy - 22, 12, 0, Math.PI * 2);
-      ctx.fillStyle = "#f2d3b3"; ctx.fill();
-      // 头发
-      ctx.beginPath(); ctx.arc(cx, cy - 26, 12, Math.PI, 0); ctx.fillStyle = "#3a2a1a"; ctx.fill();
+      const headY = bodyTop - 18 * k;
+      ctx.beginPath(); ctx.arc(x, headY, 11 * k, 0, Math.PI * 2);
+      ctx.fillStyle = skin; ctx.fill();
+      // 头发（中国学生短发/马尾）
+      ctx.fillStyle = hair;
+      ctx.beginPath();
+      ctx.arc(x, headY - 2 * k, 11 * k, Math.PI, 0);
+      ctx.fill();
+      if (!sex) { ctx.fillRect(x + 8 * k, headY - 2 * k, 3 * k, 12 * k); }
+      // 眼睛
+      ctx.fillStyle = "#2b1d12";
+      ctx.beginPath(); ctx.arc(x - 4 * k, headY + 1 * k, 1.3 * k, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(x + 4 * k, headY + 1 * k, 1.3 * k, 0, Math.PI * 2); ctx.fill();
       // 名牌
-      ctx.fillStyle = "#3f3427"; ctx.font = "11px sans-serif"; ctx.textAlign = "center";
-      ctx.fillText(s.name, cx, H - 16);
-    });
+      ctx.fillStyle = "#3f3427"; ctx.font = `${Math.round(10 * k)}px sans-serif`; ctx.textAlign = "center";
+      ctx.fillText(stu.name, x, baseY + 10 * k);
+    };
+
+    const colW = W / 6;
+    const scale = Math.min(1.05, colW / 48);
+    const rowY = [H * 0.42, H * 0.88];
+    const rowLabel = ["男生", "女生"];
+    males.forEach((stu, i) => draw(stu, colW * (i + 0.5), rowY[0], scale));
+    females.forEach((stu, i) => draw(stu, colW * (i + 0.5), rowY[1], scale));
+    ctx.fillStyle = "#8b7a5e"; ctx.font = "10px sans-serif"; ctx.textAlign = "left";
+    ctx.fillText("男", 6, rowY[0] - 10);
+    ctx.fillText("女", 6, rowY[1] - 10);
   };
 
   G.actions.stuTab = function (el) { G._stuTab = el.dataset.t; G.refreshView(); };
