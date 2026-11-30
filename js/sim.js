@@ -3,10 +3,13 @@
   const G = window.G;
   const DAY_MIN = 1440;
   const SPEEDS = [0.1, 0.25, 0.5, 1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384, 32768, 65536, 131072];
+  // 每现实秒推进的游戏分钟数：0.1x = 每秒 1 游戏秒，1x = 每秒 1 游戏分钟，其余按档位线性
+  const SPEED_MULT = [1 / 60, 0.25, 0.5, 1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384, 32768, 65536, 131072];
+  G.SPEED_MULT = SPEED_MULT;
   G.SPEEDS = SPEEDS;
 
   G.speedMul = function () {
-    return (SPEEDS[G.game.time.speedIndex] || 1) / 60;
+    return SPEED_MULT[G.game.time.speedIndex] || 1;
   };
 
   // ---------- 假期 ----------
@@ -1181,7 +1184,7 @@
       }
     }
 
-    const eff = G.applyFeedEffect(s, type, day);
+    const eff = G.applyFeedEffect(s, type, day, text);
     if (eff) text += `（${eff.label}）`;
     g.feed = g.feed || [];
     g.feed.unshift({ day, minute, name: s.name, text, type });
@@ -1189,10 +1192,12 @@
   };
 
   // 单条行为带来的即时影响（每名学生每天最多 3 次）
-  G.applyFeedEffect = function (s, type, day) {
+  G.applyFeedEffect = function (s, type, day, text) {
     if (!s.feedEff || s.feedEff.day !== day) s.feedEff = { day, n: 0 };
     if (s.feedEff.n >= 3) return null;
     s.feedEff.n++;
+    const t = text || "";
+    const negWords = /饿|困|累|疼|不适|感冒|鼻血|没力气|干涩|难受|不舒服|咳嗽|头晕|失眠|睡不着|低落|孤单|哭|焦虑|迷茫|烦|失望|发慌|难过|委屈|后悔|害怕|心酸|被孤立|抹眼泪|发呆|删掉|关掉|躲/;
     if (type === "study") {
       const subs = s.subj || G.CORE3;
       const sub = subs[Math.floor(Math.random() * subs.length)];
@@ -1201,17 +1206,35 @@
       return { label: `${sub} +0.1` };
     }
     if (type === "mind") {
-      const up = Math.random() < 0.6;
+      const up = !negWords.test(t);
       s.psych = G.clamp(s.psych + (up ? 0.6 : -0.6), 0, 100);
       return { label: `心理 ${up ? "+0.6" : "-0.6"}` };
     }
     if (type === "health") {
+      // 饥饿 / 睡眠不足 / 疲劳 对应扣减需求，而不是增加健康
+      if (/饿/.test(t)) {
+        if (s.needs) s.needs.food = G.clamp(s.needs.food - 1, 0, 100);
+        return { label: "饮食 -1" };
+      }
+      if (/困|失眠|睡不着|打哈欠/.test(t)) {
+        if (s.needs) s.needs.sleep = G.clamp(s.needs.sleep - 1, 0, 100);
+        return { label: "睡眠 -1" };
+      }
+      if (/累|没力气|缓了好一会儿/.test(t)) {
+        if (s.needs) s.needs.rest = G.clamp(s.needs.rest - 1, 0, 100);
+        return { label: "休息 -1" };
+      }
+      if (negWords.test(t)) {
+        s.health = G.clamp(s.health - 0.3, 0, 100);
+        return { label: "健康 -0.3" };
+      }
       s.health = G.clamp(s.health + 0.3, 0, 100);
       return { label: "健康 +0.3" };
     }
     if (type === "life") {
-      s.psych = G.clamp(s.psych + 0.3, 0, 100);
-      return { label: "心理 +0.3" };
+      const up = !negWords.test(t);
+      s.psych = G.clamp(s.psych + (up ? 0.3 : -0.3), 0, 100);
+      return { label: `心理 ${up ? "+0.3" : "-0.3"}` };
     }
     return null;
   };
@@ -1263,7 +1286,7 @@
       let dt = Math.min(800, now - G._last);
       G._last = now;
       if (!G.game || G.game.time.paused) return;
-      const mul = (G.SPEEDS[G.game.time.speedIndex] || 1) / 60;
+      const mul = G.SPEED_MULT[G.game.time.speedIndex] || 1;
       G.advanceMinutes((dt / 1000) * mul);
     }, 100);
   };

@@ -3,7 +3,7 @@
   const G = window.G;
   const SAVE_KEY = "principal_sim_save_v1";
   G.SAVE_KEY = SAVE_KEY;
-  G.VERSION = "1.0.16";
+  G.VERSION = "1.0.17";
 
   G.newGame = function (opts) {
     // opts: {province, city, county, provCode, cityCode, countyCode, name, usePrefix}
@@ -23,7 +23,7 @@
         level: countyMeta ? countyMeta.type || "县" : "县",
         localEdu: localEdu,
       },
-      time: { day: startDay, minute: 0, speedIndex: 9, paused: false },
+      time: { day: startDay, minute: 0, speedIndex: 3, paused: false },
       money: 3000, // 万元
       reputation: 15,
       tuition: 1200, // 元/学期
@@ -161,9 +161,10 @@
       const def = G.defaultPolicies();
       if (!g.policies) g.policies = def;
       // 旧版本倍速索引迁移（原 1x = 60 倍现实，新体系 64x 对应索引 9）
-      if (g.version && g.version < "1.0.16" && g.time) {
-        g.time.speedIndex = G.clamp((g.time.speedIndex || 0) + 9, 0, 20);
-        g.version = "1.0.16";
+      if (g.time && (!g.version || g.version < "1.0.17")) {
+        // 统一回到默认 1x（每秒 1 游戏分钟）
+        g.time.speedIndex = 3;
+        g.version = "1.0.17";
       }
       if (!g.policies.weeklyQuota) g.policies.weeklyQuota = def.weeklyQuota;
       if (g.policies.classesPerDay == null) g.policies.classesPerDay = def.classesPerDay;
