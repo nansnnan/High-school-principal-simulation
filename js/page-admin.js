@@ -58,6 +58,15 @@
     });
   };
 
+  // ---------- 作息预设 ----------
+  const SCHED_KEY = "principal_sim_sched_presets";
+  function loadSchedPresets() {
+    try { return JSON.parse(localStorage.getItem(SCHED_KEY) || "[]"); } catch (e) { return []; }
+  }
+  function saveSchedPresets(list) {
+    try { localStorage.setItem(SCHED_KEY, JSON.stringify(list)); } catch (e) { console.error(e); }
+  }
+
   // ---------- 教学计划 ----------
   G._planTab = "schedule";
   const TT_SUBJECTS = ["语文", "数学", "英语", "物理", "化学", "生物", "政治", "历史", "地理", "体育", "自习", "休息", "班会", "音乐", "美术"];
@@ -169,7 +178,25 @@
           <td><button class="btn sm red" data-act="schMergeDel" data-name="${G.esc(x.name)}" data-scope="${scope}">删除</button></td>
         </tr>`;
       }).join("");
+      const presets = loadSchedPresets();
       return `<div class="card">
+        <h2>作息预设 <span class="r">保存后可快速套用</span></h2>
+        <div class="row" style="margin-bottom:8px">
+          <select data-change="schedPresetSel" style="flex:1;min-width:160px">
+            <option value="">选择已保存的作息预设</option>
+            ${presets.map((x) => `<option value="${x.id}" ${G._schedPresetSel === x.id ? "selected" : ""}>${G.esc(x.name)}（${x.at || ""}）</option>`).join("")}
+          </select>
+          <button class="btn sm" data-act="schedPresetApply" ${presets.length ? "" : "disabled"}>应用</button>
+          <button class="btn sm red" data-act="schedPresetDel" ${presets.length ? "" : "disabled"}>删除</button>
+        </div>
+        <div class="btn-row">
+          <button class="btn ghost sm" data-act="schedPresetSave">保存当前作息为预设</button>
+          <button class="btn ghost sm" data-act="schedExport">导出文件</button>
+          <button class="btn ghost sm" data-act="schedImport">导入文件</button>
+          <input type="file" id="sched-import-file" accept=".json" style="display:none">
+        </div>
+      </div>
+      <div class="card">
         <h2>作息时间表 <span class="r">走读生与住宿生共用一张表</span></h2>
         <div class="hint" style="margin-bottom:8px">上课、课间、午休等时段为走读与住宿共用；右侧标注「住宿生专用」的时段只对住宿生生效。当前住宿制度：${({day:"全走读",mixed:"走宿混校",full:"全住宿"})[mode]}。</div>
         <div class="row" style="margin-bottom:10px">
@@ -473,6 +500,90 @@
       else if (field === "end") x.end = hmToMins(val);
     }
   }
+  G.actions.schedPresetSel = function (el) {
+    G._schedPresetSel = el.value || null;
+  };
+  G.actions.schedPresetSave = function () {
+    G.modal({
+      title: "保存作息预设",
+      html: `<label class="fld"><span>预设名称</span><input type="text" id="sp-name" maxlength="20" value="我的作息"></label>`,
+      buttons: [
+        { label: "取消", cls: "ghost" },
+        { label: "保存", cls: "green", onClick: (body) => {
+          const name = (body.querySelector("#sp-name").value || "作息预设").trim();
+          const list = loadSchedPresets();
+          const d = G.dateFromDay(G.game.time.day);
+          list.unshift({
+            id: G.uid("sch"),
+            name,
+            at: `${d.y}-${String(d.m).padStart(2, "0")}-${String(d.d).padStart(2, "0")}`,
+            schedule: G.deepCopy(G.game.policies.schedule),
+            boardingSchedule: G.deepCopy(G.game.policies.boardingSchedule),
+          });
+          saveSchedPresets(list.slice(0, 30));
+          G.toast("作息已保存为预设");
+          G.refreshView();
+        } },
+      ],
+    });
+  };
+  G.actions.schedPresetApply = function () {
+    const list = loadSchedPresets();
+    const p = list.find((x) => x.id === G._schedPresetSel);
+    if (!p) { G.toast("请先选择预设"); return; }
+    G.game.policies.schedule = G.deepCopy(p.schedule);
+    G.game.policies.boardingSchedule = G.deepCopy(p.boardingSchedule);
+    G._holCache = null;
+    G.toast(`已应用作息预设「${p.name}」`);
+    G.refreshView();
+  };
+  G.actions.schedPresetDel = function () {
+    const list = loadSchedPresets();
+    if (!G._schedPresetSel) { G.toast("请先选择预设"); return; }
+    const next = list.filter((x) => x.id !== G._schedPresetSel);
+    saveSchedPresets(next);
+    G._schedPresetSel = null;
+    G.toast("已删除该预设");
+    G.refreshView();
+  };
+  G.actions.schedExport = function () {
+    const data = JSON.stringify({
+      schedule: G.game.policies.schedule,
+      boardingSchedule: G.game.policies.boardingSchedule,
+      ts: Date.now(),
+    }, null, 2);
+    const blob = new Blob([data], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "作息表_" + G.game.cfg.name + ".json";
+    a.click();
+  };
+  G.actions.schedImport = function () {
+    const input = document.getElementById("sched-import-file");
+    if (!input) return;
+    input.value = "";
+    input.onchange = () => {
+      const f = input.files && input.files[0];
+      if (!f) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const obj = JSON.parse(reader.result);
+          if (!Array.isArray(obj.schedule) || !Array.isArray(obj.boardingSchedule)) throw new Error("格式不正确");
+          G.game.policies.schedule = obj.schedule.map((x) => ({ name: String(x.name || "时段"), start: +x.start || 0, end: +x.end || 0 }));
+          G.game.policies.boardingSchedule = obj.boardingSchedule.map((x) => ({ name: String(x.name || "时段"), start: +x.start || 0, end: +x.end || 0 }));
+          G._holCache = null;
+          G.toast("作息表已导入");
+          G.refreshView();
+        } catch (e) {
+          G.toast("导入失败：" + e.message);
+        }
+      };
+      reader.readAsText(f);
+    };
+    input.click();
+  };
+
   G.actions.schMergeField = function (el) {
     const p = G.game.policies;
     const oldName = el.dataset.name;
@@ -945,6 +1056,13 @@
 
   // ---------- 关于 ----------
   G.UPDATES = [
+    {
+      v: "1.0.29",
+      date: "本次更新",
+      items: [
+        "作息安排新增「作息预设」：可将当前走读/住宿作息保存为预设，下次一键套用、删除；支持导出为文件与导入文件",
+      ],
+    },
     {
       v: "1.0.28",
       date: "本次更新",
