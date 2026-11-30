@@ -140,7 +140,7 @@
 
   // 每月结算（上月）
   G.settleStudentMonth = function (stu, ctx) {
-    if (stu.status === "毕业" || stu.status === "退学") return;
+    if (stu.status === "毕业" || stu.status === "退学" || stu.status === "待入学") return;
     if (stu.status === "休学") {
       // 休学恢复：在家休养，需求逐步恢复
       stu.psych = G.clamp(stu.psych + G.rand(3, 6) + ctx.psychBonus * 0.5, 5, 75);

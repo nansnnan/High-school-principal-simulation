@@ -35,6 +35,7 @@
       morale: G.randInt(55, 85),
       salary: 0,
       role: null,
+      strict: Math.random() < 0.35 ? "strict" : Math.random() < 0.55 ? "normal" : "lenient",
       yearsHere: 0,
       classCount: 0,
     };
