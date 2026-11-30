@@ -21,12 +21,19 @@
       const bySubj = {};
       for (const t of g.teachers) bySubj[t.subject] = (bySubj[t.subject] || 0) + 1;
       const list = g.teachers.slice().sort((a, b) => b.quality - a.quality);
+      const classes = G.allClasses();
+      const cstaff = g.policies.classStaff || {};
+      let covered = 0, slotted = 0;
+      for (const cls of classes) { const e = cstaff[cls]; if (!e) continue; slotted += G.SUBJECTS.length; covered += G.SUBJECTS.length - (e.missing || []).length; }
+      const coverRate = slotted ? Math.round(covered / slotted * 100) : 100;
+      const overloadedCount = g.teachers.filter(t => t.overloaded).length;
       return `
         <div class="grid g4" style="margin-bottom:14px">
           <div class="stat-box"><div class="v">${g.teachers.length}<span style="font-size:12px;color:var(--muted)">/${need}</span></div><div class="l">教师（实/需）</div></div>
           <div class="stat-box"><div class="v">${s.tAvg.toFixed(0)}</div><div class="l">平均教学质量</div></div>
           <div class="stat-box"><div class="v">${s.mAvg.toFixed(0)}</div><div class="l">平均满意度</div></div>
           <div class="stat-box"><div class="v">${s.salary.toFixed(1)}<span style="font-size:12px">万</span></div><div class="l">月工资支出</div></div>
+          <div class="stat-box"><div class="v" style="color:${coverRate < 100 ? "var(--red)" : "var(--green)"}">${coverRate}%</div><div class="l">班级师资覆盖率</div><div class="sub">${overloadedCount} 名教师疲劳</div></div>
         </div>
         <div class="card">
           <h2>招聘 <span class="r">教师需求随学生人数增长</span></h2>
@@ -47,10 +54,25 @@
           ${g.teachers.length < need ? `<div class="hint" style="margin-top:8px;color:var(--orange)">教师不足会降低教学效率，影响学生成绩成长。</div>` : ""}
         </div>
         <div class="card">
+          <h2>班级师资 <span class="r">班主任唯一，每科须有任课教师</span></h2>
+          <div class="row between" style="margin-bottom:10px">
+            <span class="hint">每名教师最多带 2 个班或 100 名学生，超出将疲劳并降低教学效果。</span>
+            <button class="btn sm" data-act="assignStaff">一键分配师资</button>
+          </div>
+          ${classes.length ? `<div class="tbl-wrap"><table class="tbl">
+            <thead><tr><th>班级</th><th>班主任</th>${G.SUBJECTS.map(x => `<th>${x}</th>`).join("")}</tr></thead>
+            <tbody>${classes.map(cls => {
+              const e = cstaff[cls] || { subject: {}, missing: G.SUBJECTS, head: null };
+              const nm = (id) => { const t = g.teachers.find(x => x.id === id); return t ? G.esc(t.name) : `<span class="pill red">缺</span>`; };
+              return `<tr><td><b>${cls}</b></td><td>${e.head ? nm(e.head) : `<span class="pill red">缺</span>`}</td>${G.SUBJECTS.map(sub => `<td>${e.subject[sub] ? nm(e.subject[sub]) : `<span class="pill red">缺</span>`}</td>`).join("")}</tr>`;
+            }).join("")}</tbody>
+          </table></div>` : `<div class="empty">还没有班级，招生分班后可分配师资</div>`}
+        </div>
+        <div class="card">
           <h2>教师名单 <span class="r">${list.length} 人</span></h2>
           <div class="tbl-wrap">
             <table class="tbl">
-              <thead><tr><th>姓名</th><th>性别</th><th>科目</th><th>学历</th><th>职称</th><th>教学质量</th><th>满意度</th><th>年薪(万)</th><th>职务</th><th>操作</th></tr></thead>
+              <thead><tr><th>姓名</th><th>性别</th><th>科目</th><th>学历</th><th>职称</th><th>任课</th><th>教学质量</th><th>满意度</th><th>年薪(万)</th><th>职务</th><th>操作</th></tr></thead>
               <tbody>
                 ${list.length ? list.map(t => {
                   const roleName = t.role ? (G.LEADER_ROLES.find(r => r.key === t.role) || {}).name || "—" : "—";
@@ -60,6 +82,7 @@
                     <td>${t.subject}</td>
                     <td>${t.edu}</td>
                     <td>${t.title}</td>
+                    <td class="mini">${t.classCount || 0} 班/${t.studentCount || 0} 人${t.overloaded ? ' <span class="pill red">疲劳</span>' : ""}${t.isHead ? ' <span class="pill gold">班主任</span>' : ""}</td>
                     <td><span class="mono">${t.quality}</span></td>
                     <td><span class="pill ${t.morale > 60 ? "green" : t.morale > 40 ? "orange" : "red"}">${Math.round(t.morale)}</span></td>
                     <td class="mono">${G.teacherSalary(t, year)}</td>
@@ -69,7 +92,7 @@
                       <button class="btn sm red" data-act="fireTeacher" data-id="${t.id}">解聘</button>
                     </td>
                   </tr>`;
-                }).join("") : `<tr><td colspan="10" class="empty">还没有教师，请先招聘。</td></tr>`}
+                }).join("") : `<tr><td colspan="11" class="empty">还没有教师，请先招聘。</td></tr>`}
               </tbody>
             </table>
           </div>
@@ -112,6 +135,16 @@
         } },
       ],
     });
+  };
+
+  G.actions.assignStaff = function () {
+    G.assignClassStaff();
+    const staff = G.game.policies.classStaff || {};
+    let miss = 0;
+    for (const cls in staff) miss += (staff[cls].missing || []).length;
+    if (miss) G.toast(`师资已分配，仍有 ${miss} 个科目缺教师，请继续招聘`);
+    else G.toast("师资已分配，各班科目齐全");
+    G.refreshView();
   };
 
   G.actions.trainTeacher = function (el) {

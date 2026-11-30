@@ -3,7 +3,7 @@
   const G = window.G;
   const SAVE_KEY = "principal_sim_save_v1";
   G.SAVE_KEY = SAVE_KEY;
-  G.VERSION = "1.0.21";
+  G.VERSION = "1.0.22";
 
   G.newGame = function (opts) {
     // opts: {province, city, county, provCode, cityCode, countyCode, name, usePrefix}
@@ -101,6 +101,7 @@
       ],
       activities: [],
       classTimetables: {},
+      classStaff: {},
       artFestival: { enabled: true, sm: 5, sd: 20, sh: 8, live: false, host: null, items: [] },
       studyTour: { enabled: true, sm: 6, sd: 10, sh: 8, hours: 8, scope: "city" },
       sportsMeet: { enabled: true, sm: 10, sd: 15, sh: 8, days: 2, events: ["m100", "m200", "m400", "m800", "m1500", "relay", "hurdle", "longjump", "triplejump", "highjump", "shotput", "javelin", "discus", "medicine"], signups: null, results: null, awardedYear: null },
@@ -170,6 +171,7 @@
       if (!g.policies.weeklyQuota) g.policies.weeklyQuota = def.weeklyQuota;
       if (g.policies.classesPerDay == null) g.policies.classesPerDay = def.classesPerDay;
       if (!g.policies.classTimetables) g.policies.classTimetables = {};
+      if (!g.policies.classStaff) g.policies.classStaff = {};
       if (!g.history) g.history = {};
       if (!g.history.examRanks) g.history.examRanks = [];
       if (!g.pendingRanks) g.pendingRanks = [];
@@ -286,7 +288,15 @@
   };
   G.teacherNeed = function () {
     const n = G.game.students.filter((s) => s.status !== "毕业" && s.status !== "退学").length;
-    return Math.max(12, Math.ceil(n / 14));
+    const classes = G.allClasses ? G.allClasses().length : 0;
+    // 每班 9 科，每名教师最多带 2 个班
+    const byClass = Math.ceil(classes * 9 / 2);
+    return Math.max(12, Math.ceil(n / 14), byClass);
+  };
+  G.allClasses = function () {
+    const g = G.game;
+    if (!g) return [];
+    return Array.from(new Set(g.students.filter((s) => s.status !== "毕业" && s.status !== "退学" && s.status !== "转校" && s.cls).map((s) => s.cls))).sort((a, b) => a - b);
   };
   G.logisticsNeed = function () {
     const n = G.game.students.filter((s) => s.status !== "毕业" && s.status !== "退学").length;

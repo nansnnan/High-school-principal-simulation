@@ -163,7 +163,17 @@
     const tAvg = tN ? tSum / tN : 28;
     const leaderVice = G.leaderBonus("vice");
     const leaderDean = G.leaderBonus("dean");
-    const teacherFactor = (0.42 + tAvg / 100 * 1.05) * (1 + leaderDean * 0.07 + (g._teachBoost || 0));
+    let teacherFactor = (0.42 + tAvg / 100 * 1.05) * (1 + leaderDean * 0.07 + (g._teachBoost || 0));
+    // 班级师资覆盖率与教师疲劳
+    const cstaff = g.policies.classStaff || {};
+    let covered = 0, totalSlots = 0;
+    for (const cls in cstaff) {
+      totalSlots += G.SUBJECTS.length;
+      covered += G.SUBJECTS.length - (cstaff[cls].missing || []).length;
+    }
+    const coverRate = totalSlots ? covered / totalSlots : 1;
+    const overloadRate = g.teachers.length ? g.teachers.filter((t) => t.overloaded).length / g.teachers.length : 0;
+    teacherFactor *= (0.65 + 0.35 * coverRate) * (1 - overloadRate * 0.2);
     const fac = g.facilities;
     const facilityFactor = 1 + ((fac.library || 0) + (fac.lab || 0)) / 10 * 0.06 + leaderVice * 0.02;
     let studyMin = G.studyMinutes();
@@ -333,6 +343,17 @@
     }
     G.settlePublicOpinions(day);
 
+    // 教师临时请假与代课
+    if (g.teachers.length > 1 && g._subDay !== day && Math.random() < 0.25) {
+      const absent = g.teachers[Math.floor(Math.random() * g.teachers.length)];
+      const cands = g.teachers.filter((t) => t.id !== absent.id && !t.overloaded);
+      const sub = cands.length ? cands[Math.floor(Math.random() * cands.length)] : g.teachers.filter((t) => t.id !== absent.id)[0];
+      if (sub) {
+        G.addLog(`${absent.name}老师因事请假，${sub.name}老师临时顶替代课`, "info");
+        g._subDay = day;
+      }
+    }
+
     // 校园活动（广播、艺术节、运动会）
     if (G.campusDaily) G.campusDaily(day);
 
@@ -372,6 +393,7 @@
     }
     // 新生分班
     G.assignClasses();
+    G.assignClassStaff();
     G.enforceCapacity();
     G.addLog(`${year}学年开始，在校学生 ${promoted} 人`, "info");
     // 清理过早毕业生
@@ -488,6 +510,52 @@
   };
 
   // 在校人数超过容量时触发转校
+  // 为每个班级分配班主任与各科教师（班主任唯一，教师最多带 2 个班/100 人）
+  G.assignClassStaff = function () {
+    const g = G.game;
+    const classes = G.allClasses();
+    const staff = {};
+    const load = {};
+    const headUsed = new Set();
+    for (const cls of classes) {
+      const stuCount = g.students.filter((s) => s.cls === cls && s.status !== "毕业" && s.status !== "退学").length;
+      const entry = { head: null, subject: {}, missing: [] };
+      for (const sub of G.SUBJECTS) {
+        const pool = g.teachers.filter((t) => t.subject === sub);
+        let best = null, bestLoad = 1e9;
+        for (const t of pool) {
+          const l = load[t.id] || (load[t.id] = { classes: new Set(), students: 0 });
+          if (l.classes.size >= 2) continue;
+          if (l.students + stuCount > 100) continue;
+          if (l.classes.size < bestLoad) { best = t; bestLoad = l.classes.size; }
+        }
+        if (!best) { entry.missing.push(sub); continue; }
+        const l = load[best.id] || (load[best.id] = { classes: new Set(), students: 0 });
+        l.classes.add(cls);
+        l.students += stuCount;
+        entry.subject[sub] = best.id;
+      }
+      const assigned = Object.values(entry.subject);
+      let head = g.teachers.find((t) => assigned.includes(t.id) && !headUsed.has(t.id));
+      if (!head) head = g.teachers.find((t) => !headUsed.has(t.id));
+      if (head) { entry.head = head.id; headUsed.add(head.id); }
+      staff[cls] = entry;
+    }
+    g.policies.classStaff = staff;
+    for (const t of g.teachers) {
+      const l = load[t.id];
+      t.classCount = l ? l.classes.size : 0;
+      t.studentCount = l ? l.students : 0;
+      t.overloaded = t.classCount > 2 || t.studentCount > 100;
+      t.isHead = false;
+    }
+    for (const cls in staff) {
+      const h = staff[cls].head;
+      if (h) { const t = g.teachers.find((x) => x.id === h); if (t) t.isHead = true; }
+    }
+    return staff;
+  };
+
   G.enforceCapacity = function () {
     const g = G.game;
     const cap = G.studentCapacity();
@@ -757,6 +825,12 @@
       (n) => `${n}向老师请教了一个语法难点`,
       (n) => `${n}把课堂笔记借给了请假同学`,
       (n) => `${n}在课堂上提出了一种新解法`,
+      (n) => `${n}把老师强调的考点用荧光笔标了出来`,
+      (n) => `${n}和同桌互相批改了作业`,
+      (n) => `${n}在课堂上完整复述了一段课文`,
+      (n) => `${n}主动帮老师整理了讲台上的教具`,
+      (n) => `${n}把一道错题讲给同学听`,
+      (n) => `${n}在笔记本上补充了老师没讲的推导`,
     ],
     pe: [
       (n) => `${n}在体育课上绕操场跑圈`,
@@ -822,6 +896,11 @@
       (n) => `${n}和同学分享了一包饼干`,
       (n) => `${n}趴在窗台上晒太阳`,
       (n) => `${n}和同学交换了课外书`,
+      (n) => `${n}在走廊上背了一会儿单词`,
+      (n) => `${n}去公告栏看新的通知`,
+      (n) => `${n}和同学讨论周末的作业`,
+      (n) => `${n}在栏杆边吹了会儿风`,
+      (n) => `${n}帮同学捡起了掉落的文具`,
     ],
     lunch: [
       (n) => `${n}在食堂吃饭`,
@@ -845,6 +924,10 @@
       (n) => `${n}吃完饭后去小卖部转了转`,
       (n) => `${n}把没吃完的饭菜倒进了泔水桶`,
       (n) => `${n}帮生病的同学带了份饭`,
+      (n) => `${n}和同学拼桌分享了小菜`,
+      (n) => `${n}吃完饭后在走廊消食`,
+      (n) => `${n}把餐具整齐地放回了回收处`,
+      (n) => `${n}和同学边吃边分享今天的新鲜事`,
     ],
     evening: [
       (n) => `${n}在晚自习复习数学`,
@@ -872,6 +955,10 @@
       (n) => `${n}晚自习时和同桌交换了笔记`,
       (n) => `${n}晚自习时向老师请教了难题`,
       (n) => `${n}晚自习时归纳了一类题的解法`,
+      (n) => `${n}在晚自习把英语作文改了两遍`,
+      (n) => `${n}晚自习时帮同学讲解了物理题`,
+      (n) => `${n}在晚自习把本周的笔记整理成册`,
+      (n) => `${n}晚自习时把台灯的亮度调亮了一档`,
     ],
     morning: [
       (n) => `${n}在早读大声朗读课文`,
@@ -939,6 +1026,10 @@
       (n) => `${n}喝了一杯温水，胃舒服了些`,
       (n) => `${n}揉了揉有些酸胀的眼睛`,
       (n) => `${n}打了个喷嚏，赶紧加了件衣服`,
+      (n) => `${n}去饮水机接了杯温水暖手`,
+      (n) => `${n}揉了揉发酸的眼睛`,
+      (n) => `${n}起身活动了一下僵硬的脖子`,
+      (n) => `${n}去卫生间用冷水洗了洗手`,
     ],
     mentalPos: [
       (n) => `${n}和好朋友分享了一件开心事`,
@@ -973,6 +1064,9 @@
       (n) => `${n}被老师单独表扬了一句`,
       (n) => `${n}在运动后感到格外轻松`,
       (n) => `${n}收到了好友的加油短信`,
+      (n) => `${n}看到自己的字被贴在班级展示栏`,
+      (n) => `${n}在课堂上被老师叫了一声“好样的”`,
+      (n) => `${n}和室友一起把宿舍打扫得干干净净`,
     ],
     mentalNeg: [
       (n) => `${n}担心考不好，晚上翻来覆去睡不着`,
@@ -1011,6 +1105,9 @@
       (n) => `${n}担心自己又会被落下`,
       (n) => `${n}把成绩单藏进了书包最底层`,
       (n) => `${n}一个人在操场边坐了很久`,
+      (n) => `${n}觉得自己的努力没人看见`,
+      (n) => `${n}把想说的话咽了回去`,
+      (n) => `${n}在深夜反复刷着手机睡不着`,
     ],
     dorm: [
       (n) => `${n}在宿舍把被子叠成了方块`,

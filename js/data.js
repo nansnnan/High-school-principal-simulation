@@ -259,6 +259,18 @@
     { k: "dorm_safety", n: "宿舍安全", title: "宿舍安全隐患被曝光", desc: "有学生拍下宿舍私拉电线、消防设施缺失的照片，引发担忧。", base: 28 },
     { k: "exam_leak", n: "试题泄露", title: "网传考试试题提前泄露", desc: "有网友爆料某次考试试题提前泄露，质疑考试公平。", base: 31 },
     { k: "sports_field", n: "场地争议", title: "学校操场被指挪作他用", desc: "有居民反映学校操场被用于商业活动，学生锻炼受影响。", base: 22 },
+    // —— 本轮扩充：4 条学生心理类（含 1 条严重） ——
+    { k: "psy_insomnia_wave", n: "失眠蔓延", title: "网传多名学生长期失眠", desc: "有家长发帖称孩子长期失眠、精神恍惚，矛头指向学校过重的课业压力。", base: 33, requiresLowPsy: true },
+    { k: "psy_self_harm", n: "自伤流传", title: "学生自伤照片在同学间流传", desc: "一张学生自伤的照片在同学间流传，引发对学校心理关怀的质疑。", base: 41, requiresLowPsy: true },
+    { k: "psy_ignored", n: "求救被忽视", title: "学生求助记录曝光", desc: "有学生多次向老师求助的记录被曝光，网友指责学校漠视学生心理。", base: 37, requiresLowPsy: true },
+    { k: "major_fall", n: "重大事件", title: "学生在校崩溃后不幸离世", desc: "一名学生在校内情绪崩溃，做出极端举动，经抢救无效不幸离世。消息迅速传遍网络，家长到校讨要说法，舆论一片哗然。", base: 100, major: true, requiresLowPsy: true },
+    // —— 本轮扩充：6 条其他类 ——
+    { k: "canteen_hygiene", n: "后厨卫生", title: "食堂后厨卫生被曝光", desc: "有学生拍到食堂后厨卫生状况堪忧，照片在网上传播。", base: 27 },
+    { k: "teacher_late", n: "教师缺课", title: "网传多名教师长期缺课", desc: "有家长反映部分教师长期缺课，教学质量受影响。", base: 25 },
+    { k: "fee_hidden", n: "隐性收费", title: "家长质疑隐性收费", desc: "家长晒出多项未公开的收费项目，质疑学校收费不透明。", base: 28 },
+    { k: "dorm_crowd", n: "宿舍拥挤", title: "宿舍拥挤问题被曝光", desc: "有学生晒出拥挤的宿舍照片，引发家长对住宿条件的担忧。", base: 24 },
+    { k: "sports_injury2", n: "运动受伤", title: "学生在体育活动受伤引关注", desc: "一名学生在体育活动中受伤，家长质疑学校安全防护不足。", base: 26 },
+    { k: "exam_anxiety", n: "考试焦虑", title: "网传学校考试压力过大", desc: "有网友爆料学校频繁考试，学生焦虑情绪蔓延。", base: 23 },
   ];
 
 

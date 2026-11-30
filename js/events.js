@@ -968,6 +968,174 @@
       ],
     },
     {
+      id: "new_textbook", type: "policy", weight: 3, title: "教材更换",
+      desc: "新学期教材将部分更换，需要重新采购。",
+      options: [
+        { label: "统一采购", desc: "花费 6 万元", run: (g) => { g.money -= 6; return "新教材按时发放到学生手中。"; } },
+        { label: "沿用旧教材", desc: "节省开支", run: (g) => { g.reputation = G.clamp(g.reputation - 1, 0, 100); return "部分学生没有新教材，家长有些意见。"; } },
+      ],
+    },
+    {
+      id: "teacher_poach", type: "competition", weight: 3, title: "骨干教师被挖角",
+      desc: "邻校开出高薪，试图挖走你校的骨干教师。",
+      options: [
+        { label: "加薪挽留", desc: "增加支出", run: (g) => { g.money -= 6; for (const t of g.teachers) t.morale = G.clamp(t.morale + 5, 0, 100); return "骨干教师留了下来，团队更有凝聚力。"; } },
+        { label: "好聚好散", desc: "接受流失", run: (g) => { const t = g.teachers.slice().sort((a, b) => b.quality - a.quality)[0]; if (t) { if (t.role) G.assignLeader(t.role, null); g.teachers = g.teachers.filter(x => x.id !== t.id); } return "一名骨干教师离开了学校。"; } },
+      ],
+    },
+    {
+      id: "student_transfer_in", type: "student", weight: 3, title: "转学生入学",
+      desc: "有学生希望转入你校就读。",
+      options: [
+        { label: "按流程接收", desc: "增加生源", run: (g) => { const s = G.createStudent(520, G.dateFromDay(g.time.day).y); s.grade = 1; g.students.push(s); G.assignClasses(); G.assignClassStaff(); return "一名转学生顺利入学。"; } },
+        { label: "名额已满", desc: "婉拒", run: () => "学校婉拒了转学申请。" },
+      ],
+    },
+    {
+      id: "student_award2", type: "student", weight: 3, title: "学生获省级奖项",
+      desc: "一名学生在省级比赛中获奖。",
+      options: [
+        { label: "全校宣传", desc: "提升声誉", run: (g) => { g.reputation = G.clamp(g.reputation + 2, 0, 100); forAll((s) => { s.psych = G.clamp(s.psych + 1, 0, 100); }); return "获奖消息传开，学生备受鼓舞。"; } },
+        { label: "内部表扬", desc: "低调", run: () => "学校内部表扬了该学生。" },
+      ],
+    },
+    {
+      id: "student_crisis2", type: "student", weight: 3, title: "学生情绪异常",
+      desc: "班主任发现一名学生近期情绪异常低落。",
+      options: [
+        { label: "安排心理辅导", desc: "及时干预", run: (g) => { const pool = G.game.students.filter(s => s.status === "在读"); if (pool.length) { const s = G.pick(pool); s.psych = G.clamp(s.psych + 15, 0, 100); s.depressLock = false; } return "学生得到了及时的心理疏导。"; } },
+        { label: "让班主任多留意", desc: "观察", run: () => "班主任开始密切关注该学生。" },
+      ],
+    },
+    {
+      id: "student_help", type: "student", weight: 3, title: "学生互助小组",
+      desc: "学生自发组织了学习互助小组。",
+      options: [
+        { label: "支持并表彰", desc: "营造学习氛围", run: (g) => { forAll((s) => { s.psych = G.clamp(s.psych + 1, 0, 100); }); g._teachBoost = (g._teachBoost || 0) + 0.01; return "互助小组成效明显，学习氛围更浓。"; } },
+        { label: "顺其自然", desc: "不干预", run: () => "互助小组自行开展活动。" },
+      ],
+    },
+    {
+      id: "school_open", type: "campus", weight: 3, title: "校园文化节",
+      desc: "学生会提议举办校园文化节。",
+      options: [
+        { label: "拨款举办", desc: "花费 2 万元", run: (g) => { g.money -= 2; forAll((s) => { s.psych = G.clamp(s.psych + 3, 0, 100); }); return "文化节热闹非凡，学生十分开心。"; } },
+        { label: "简化举办", desc: "节省开支", run: () => "文化节以班级为单位简单开展。" },
+      ],
+    },
+    {
+      id: "campus_repair", type: "campus", weight: 4, title: "校园维修",
+      desc: "部分教室的桌椅和门窗需要维修。",
+      options: [
+        { label: "安排维修", desc: "花费 4 万元", run: (g) => { g.money -= 4; return "维修完成，教室焕然一新。"; } },
+        { label: "暂缓维修", desc: "节省经费", run: (g) => { g.reputation = G.clamp(g.reputation - 1, 0, 100); return "维修被推迟。"; } },
+      ],
+    },
+    {
+      id: "library_donate2", type: "money", weight: 3, title: "图书捐赠",
+      desc: "一位退休教师向学校捐赠了一批藏书。",
+      options: [
+        { label: "接受并设立专架", desc: "丰富馆藏", run: () => { addBuff("书香校园", 120, { psych: 1 }); return "捐赠的藏书被摆上了专架。"; } },
+        { label: "简单收下", desc: "不宣传", run: () => "学校收下了这批书。" },
+      ],
+    },
+    {
+      id: "exam_schedule", type: "policy", weight: 3, title: "考试安排调整",
+      desc: "教育局调整了统一考试的时间安排。",
+      options: [
+        { label: "及时调整教学计划", desc: "应对变化", run: () => "学校及时调整了复习进度。" },
+        { label: "维持原计划", desc: "不调整", run: (g) => { forAll((s) => { s.stress = G.clamp(s.stress + 2, 0, 100); }); return "部分学生因安排变化感到紧张。"; } },
+      ],
+    },
+    {
+      id: "sports_competition", type: "competition", weight: 3, title: "体育比赛邀请",
+      desc: "市里举办中学生运动会，邀请学校参加。",
+      options: [
+        { label: "积极备赛", desc: "花费 3 万元", run: (g) => { g.money -= 3; g.reputation = G.clamp(g.reputation + 2, 0, 100); return "运动员们在市运动会上取得好成绩。"; } },
+        { label: "少量参赛", desc: "节省开支", run: () => "学校派出了少量学生参赛。" },
+      ],
+    },
+    {
+      id: "teacher_marry", type: "campus", weight: 3, title: "教师喜事",
+      desc: "一位教师结婚，同事们商量如何庆祝。",
+      options: [
+        { label: "送上祝福与礼金", desc: "花费 1 万元", run: (g) => { g.money -= 1; for (const t of g.teachers) t.morale = G.clamp(t.morale + 3, 0, 100); return "教师感受到了集体的温暖。"; } },
+        { label: "口头祝贺", desc: "简单处理", run: () => "同事们口头送上了祝福。" },
+      ],
+    },
+    {
+      id: "power_save", type: "money", weight: 3, title: "节能改造",
+      desc: "学校计划进行照明节能改造。",
+      options: [
+        { label: "投入 10 万元改造", desc: "长期节省开支", run: (g) => { g.money -= 10; g._fiscalCut = (g._fiscalCut || 1) * 1.02; return "节能改造完成，电费支出下降。"; } },
+        { label: "暂缓", desc: "不投入", run: () => "改造计划暂缓。" },
+      ],
+    },
+    {
+      id: "alumni_speech", type: "campus", weight: 3, title: "校友讲座",
+      desc: "一位成功校友希望回校做励志讲座。",
+      options: [
+        { label: "组织全校听讲", desc: "激励学生", run: () => { forAll((s) => { s.psych = G.clamp(s.psych + 2, 0, 100); s.stress = G.clamp(s.stress - 2, 0, 100); }); return "校友的分享让学生深受鼓舞。"; } },
+        { label: "安排小型座谈", desc: "范围有限", run: () => "学校安排了小范围的座谈。" },
+      ],
+    },
+    {
+      id: "food_price", type: "campus", weight: 3, title: "食堂菜品调整",
+      desc: "食堂计划调整菜品结构，学生意见不一。",
+      options: [
+        { label: "征求学生意见", desc: "提升满意度", run: (g) => { forAll((s) => { s.needs.food = G.clamp(s.needs.food + 5, 0, 100); }); return "食堂根据意见调整了菜品，学生满意。"; } },
+        { label: "按原计划调整", desc: "效率优先", run: () => "食堂按原计划调整了菜品。" },
+      ],
+    },
+    {
+      id: "typhoon2", type: "disaster", weight: 2, title: "台风来袭",
+      desc: "气象台发布台风预警，学校需要提前防范。",
+      options: [
+        { label: "停课并加固设施", desc: "花费 2 万元", run: (g) => { g.money -= 2; return "学校提前防范，未造成损失。"; } },
+        { label: "正常上课", desc: "冒险", run: (g) => { if (Math.random() < 0.4) { g.money -= 5; forAll((s) => { s.health = G.clamp(s.health - 2, 0, 100); }); return "台风造成部分设施损坏。"; } return "侥幸没有造成损失。"; } },
+      ],
+    },
+    {
+      id: "cold_wave", type: "disaster", weight: 3, title: "寒潮",
+      desc: "强冷空气来袭，气温骤降。",
+      options: [
+        { label: "提前供暖检查", desc: "花费 1 万元", run: (g) => { g.money -= 1; forAll((s) => { s.health = G.clamp(s.health + 1, 0, 100); }); return "教室温暖如春，学生安心学习。"; } },
+        { label: "提醒多穿衣服", desc: "简单提醒", run: () => { forAll((s) => { if (Math.random() < 0.1) s.health = G.clamp(s.health - 2, 0, 100); }); return "部分学生还是感冒了。"; } },
+      ],
+    },
+    {
+      id: "online_rumor", type: "competition", weight: 3, title: "网络谣言",
+      desc: "网络出现关于学校的负面谣言。",
+      options: [
+        { label: "官方澄清", desc: "维护声誉", run: (g) => { g.reputation = G.clamp(g.reputation + 1, 0, 100); return "学校发布澄清，谣言逐渐平息。"; } },
+        { label: "不予理睬", desc: "任其发展", run: (g) => { g.reputation = G.clamp(g.reputation - 2, 0, 100); return "谣言扩散，声誉受损。"; } },
+      ],
+    },
+    {
+      id: "new_major", type: "policy", weight: 3, title: "特色课程申报",
+      desc: "学校可以申报一个特色课程项目。",
+      options: [
+        { label: "组织申报", desc: "花费 4 万元", run: (g) => { g.money -= 4; g.reputation = G.clamp(g.reputation + 2, 0, 100); return "特色课程申报成功，学校办学特色更鲜明。"; } },
+        { label: "暂不申报", desc: "节省精力", run: () => "学校暂未申报特色课程。" },
+      ],
+    },
+    {
+      id: "sports_meet2", type: "campus", weight: 3, title: "校运会筹备",
+      desc: "校运会临近，筹备工作需要经费和人力。",
+      options: [
+        { label: "充分筹备", desc: "花费 4 万元", run: (g) => { g.money -= 4; forAll((s) => { s.psych = G.clamp(s.psych + 2, 0, 100); }); return "校运会筹备充分，赛事精彩。"; } },
+        { label: "简办", desc: "节省开支", run: () => "校运会办得简单了些。" },
+      ],
+    },
+    {
+      id: "teacher_share", type: "campus", weight: 3, title: "教师经验分享",
+      desc: "几位老教师希望开展教学经验分享会。",
+      options: [
+        { label: "组织分享", desc: "提升教学", run: (g) => { g._teachBoost = (g._teachBoost || 0) + 0.02; return "经验分享会让年轻教师受益匪浅。"; } },
+        { label: "不安排", desc: "时间紧张", run: () => "分享会未能开展。" },
+      ],
+    },
+    {
       id: "tech_upgrade", type: "money", weight: 3, title: "智慧校园建设",
       desc: "学校计划引入智慧校园系统。",
       options: [
