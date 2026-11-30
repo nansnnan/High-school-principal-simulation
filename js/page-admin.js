@@ -336,8 +336,14 @@
       </div>`;
     },
     tab_holidays() {
-      const endFields = (c) => {
-        const startDay = G.dayFromDate(2001, c.sm || 1, c.sd || 1);
+      const endFields = (c, key) => {
+        const year = G.dateFromDay(G.game.time.day).y;
+        let sm = c.sm, sd = c.sd;
+        if (c.auto && key) {
+          const l = G.lunarDate(year, key);
+          if (l) { sm = l.m; sd = l.d; }
+        }
+        const startDay = G.dayFromDate(year, sm || 1, sd || 1);
         const startAbs = startDay * 1440 + (c.sh || 0) * 60;
         const dur = (c.days || 0) * 1440 + (c.hours || 0) * 60;
         const endAbs = startAbs + dur;
@@ -351,7 +357,7 @@
       const rows = G.HOLIDAY_TEMPLATES.map(tpl => {
         const c = p.holidays[tpl.key] || {};
         const lunar = tpl.type === "lunar";
-        const e = endFields(c);
+        const e = endFields(c, tpl.key);
         return `<tr>
           <td><b>${tpl.name}</b>${tpl.type === "range" ? ` <span class="mini">${tpl.note}</span>` : ""}</td>
           <td><input type="checkbox" ${c.enabled ? "checked" : ""} data-change="holToggle" data-k="${tpl.key}"></td>
@@ -370,7 +376,7 @@
         </tr>`;
       }).join("");
       const customs = (p.customHolidays || []).map(c => {
-        const e = endFields(c);
+        const e = endFields(c, tpl.key);
         return `<tr>
         <td><input type="text" value="${G.esc(c.name)}" data-change="customField" data-id="${c.id}" data-f="name" style="width:120px"></td>
         <td><input type="checkbox" ${c.enabled ? "checked" : ""} data-change="customField" data-id="${c.id}" data-f="enabled"></td>
@@ -818,6 +824,7 @@
     c[f] = G.clamp(+el.value || 0, 0, f === "sm" ? 12 : f === "sd" ? 31 : f === "sh" ? 23 : f === "days" ? 60 : 23);
     if (f === "sm" || f === "sd") c.auto = false;
     G._holCache = null;
+    G.refreshView();
   };
   function endToDuration(c, em, ed, eh) {
     const startDay = G.dayFromDate(2001, c.sm || 1, c.sd || 1);
@@ -938,6 +945,14 @@
 
   // ---------- 关于 ----------
   G.UPDATES = [
+    {
+      v: "1.0.25",
+      date: "本次更新",
+      items: [
+        "修复端午节、中秋节（按农历自动）结束时间显示错误的问题，现按当年农历实际日期计算",
+        "修改持续天数/小时后，右侧结束时间会同步更新",
+      ],
+    },
     {
       v: "1.0.24",
       date: "本次更新",
