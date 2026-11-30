@@ -259,10 +259,16 @@
     }
     // 其他费用（杂费等）
     const otherIncome = active * 0.002;
+    // 高一入学一次性校服费（9 月）
+    let uniformIncome = 0;
+    if (month === 9 && G.uniformInfo) {
+      const fresh = g.students.filter((s) => s.enroll === year && (s.status === "在读" || s.status === "待入学")).length;
+      uniformIncome = (fresh * G.uniformInfo().fee) / 10000;
+    }
     const fiscal = (active * 0.5 * G.inflation(year)) / 12 * (g._fiscalCut || 1);
     const donation = Math.max(0, (g.reputation - 30)) * 0.006 * (g.reputation / 100);
     const expense = G.monthlySalaryCost(year) + G.monthlyUpkeep();
-    const income = tuitionIncome + canteenIncome + dormIncome + bookIncome + otherIncome + fiscal + donation;
+    const income = tuitionIncome + canteenIncome + dormIncome + bookIncome + otherIncome + uniformIncome + fiscal + donation;
     g.money += income - expense;
     g.history.finance.push({
       y: year, m: month,
@@ -273,6 +279,7 @@
       dorm: Math.round(dormIncome * 100) / 100,
       books: Math.round(bookIncome * 100) / 100,
       other: Math.round(otherIncome * 100) / 100,
+      uniform: Math.round(uniformIncome * 100) / 100,
       fiscal: Math.round(fiscal * 100) / 100,
       donation: Math.round(donation * 100) / 100,
     });
@@ -875,6 +882,12 @@
       (n) => `${n}把重点内容整理成了一张思维导图`,
       (n) => `${n}在课堂上完整地推导出了一个公式`,
       (n) => `${n}主动帮老师分发了一次试卷`,
+      (n) => `${n}把一道难题拆成了几个小步骤`,
+      (n) => `${n}在课堂上和同学一起完成了小组讨论`,
+      (n) => `${n}用不同颜色的笔标注了重点`,
+      (n) => `${n}向老师确认了一个模糊的知识点`,
+      (n) => `${n}把黑板上的例题抄进了错题本`,
+      (n) => `${n}在课堂上主动提出了自己的疑问`,
     ],
     pe: [
       (n) => `${n}在体育课上绕操场跑圈`,
@@ -950,6 +963,10 @@
       (n) => `${n}去办公室交了一次作业`,
       (n) => `${n}在窗边伸了个懒腰`,
       (n) => `${n}和同学分享了一颗糖`,
+      (n) => `${n}去走廊尽头的窗前看了看天气`,
+      (n) => `${n}和同学一起擦了黑板`,
+      (n) => `${n}帮老师把作业本送到了办公室`,
+      (n) => `${n}趴在桌上小憩了几分钟`,
     ],
     lunch: [
       (n) => `${n}在食堂吃饭`,
@@ -981,6 +998,10 @@
       (n) => `${n}打完饭发现忘带饭卡，借了同学的`,
       (n) => `${n}吃完饭后把餐盘擦得干干净净`,
       (n) => `${n}和同学拼桌吃了一份小炒`,
+      (n) => `${n}吃饭时聊起了周末的球赛`,
+      (n) => `${n}把饭菜吃得干干净净`,
+      (n) => `${n}帮同学端了一份汤`,
+      (n) => `${n}和同学边吃边商量着下午的活动`,
     ],
     evening: [
       (n) => `${n}在晚自习复习数学`,
@@ -1016,6 +1037,10 @@
       (n) => `${n}在晚自习整理了一份错题清单`,
       (n) => `${n}晚自习时把明天要交的作业检查了一遍`,
       (n) => `${n}在晚自习默写了一遍化学方程式`,
+      (n) => `${n}晚自习时把不懂的题圈了出来`,
+      (n) => `${n}在晚自习和同桌互相抽背了知识点`,
+      (n) => `${n}晚自习时把今天的笔记补全了`,
+      (n) => `${n}在晚自习默写了一遍古诗`,
     ],
     morning: [
       (n) => `${n}在早读大声朗读课文`,
@@ -1091,6 +1116,10 @@
       (n) => `${n}揉了揉久坐发麻的腿`,
       (n) => `${n}在窗边深呼吸了几口气`,
       (n) => `${n}把外套披上，还是有些发冷`,
+      (n) => `${n}去饮水机旁接了杯热水`,
+      (n) => `${n}揉着酸痛的太阳穴`,
+      (n) => `${n}起身去走廊透气`,
+      (n) => `${n}觉得有点头晕，坐下歇了会儿`,
     ],
     mentalPos: [
       (n) => `${n}和好朋友分享了一件开心事`,
@@ -1131,6 +1160,9 @@
       (n) => `${n}收到家里寄来的包裹，笑得很开心`,
       (n) => `${n}被同学拜托帮忙讲题，很有成就感`,
       (n) => `${n}在走廊上看到晚霞，心情很好`,
+      (n) => `${n}收到了同学分享的小零食`,
+      (n) => `${n}被老师夸了一句“进步很大”`,
+      (n) => `${n}和好友在操场上跑了步，心情舒畅`,
     ],
     mentalNeg: [
       (n) => `${n}担心考不好，晚上翻来覆去睡不着`,
@@ -1175,6 +1207,9 @@
       (n) => `${n}担心自己会因为成绩被分到普通班`,
       (n) => `${n}一个人坐在楼梯口发呆`,
       (n) => `${n}把心事写在纸条上又撕掉了`,
+      (n) => `${n}觉得自己和同学越来越疏远`,
+      (n) => `${n}盯着窗外的乌云发了很久的呆`,
+      (n) => `${n}把耳机音量调到最大，不想说话`,
     ],
     dorm: [
       (n) => `${n}在宿舍把被子叠成了方块`,
@@ -1484,6 +1519,29 @@
       g.feed.unshift({ day, minute, name: s.name, text: `${s.name}${merit.text}，行为分 +${merit.score}`, type: "merit" });
       if (g.feed.length > 120) g.feed.length = 120;
       return;
+    }
+
+    // 天气相关行为：学生对天气的反应
+    if (Math.random() < 0.08 && G.todayWeather) {
+      const w = G.todayWeather();
+      const hot = w.hi >= 34, cold = w.lo <= -8;
+      let txt = "";
+      if (w.type === "sunny") txt = hot ? `${s.name}顶着烈日走进教室，满头大汗` : cold ? `${s.name}裹紧外套，快步走进温暖的教室` : `${s.name}在阳光下心情不错地走去上课`;
+      else if (w.type === "cloudy") txt = `${s.name}抬头看了看多云的天空，继续往前走`;
+      else if (w.type === "overcast") txt = `${s.name}看着阴沉的天空，有些提不起精神`;
+      else if (/rain|thunder/.test(w.type)) txt = `${s.name}撑着伞快步走进教学楼，裤脚有些湿`;
+      else if (/snow|freezing/.test(w.type)) txt = `${s.name}踩着积雪走进校园，冻得直搓手`;
+      else if (w.type === "fog") txt = `${s.name}在雾中小心地走着`;
+      else if (w.type === "haze") txt = `${s.name}戴着口罩，皱着眉走进教室`;
+      else if (w.type === "dust") txt = `${s.name}捂着口鼻躲避风沙`;
+      else if (w.type === "wind") txt = `${s.name}顶着大风艰难地走向教室`;
+      else if (w.type === "hail") txt = `${s.name}躲在屋檐下等冰雹过去`;
+      if (txt) {
+        g.feed = g.feed || [];
+        g.feed.unshift({ day, minute, name: s.name, text: txt, type: "life" });
+        if (g.feed.length > 120) g.feed.length = 120;
+        return;
+      }
     }
 
     // 夜间（22:30-6:30）极少出现动态；入寝后禁止上厕所，会更多出现憋尿行为

@@ -32,6 +32,11 @@
     const t = G.dateFromDay(day);
     const out = [];
     const push = (type, icon, title, text, urgent) => out.push({ type, icon, title, text, urgent: !!urgent });
+    // 今日天气
+    if (G.todayWeather) {
+      const w = G.todayWeather();
+      push("weather", "天", "今日天气", `${w.n}，${w.lo} ~ ${w.hi}°C，湿度 ${w.humid}%。`);
+    }
 
     if (G.isNightBeforeRest(day)) {
       const tm = G.dateFromDay(day + 1);

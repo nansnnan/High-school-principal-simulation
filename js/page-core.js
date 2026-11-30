@@ -130,6 +130,7 @@
               <div class="kv"><span class="k">住宿费</span><span class="v">${last.dorm || 0} 万</span></div>
               <div class="kv"><span class="k">书本费</span><span class="v">${last.books || 0} 万</span></div>
               <div class="kv"><span class="k">其他费用</span><span class="v">${last.other || 0} 万</span></div>
+              <div class="kv"><span class="k">校服费</span><span class="v">${last.uniform || 0} 万</span></div>
             </div>
             <div>
               <div class="kv"><span class="k">财政拨款</span><span class="v">${last.fiscal || 0} 万</span></div>

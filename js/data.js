@@ -283,6 +283,18 @@
     { k: "dorm_heat", n: "宿舍条件", title: "住宿生吐槽宿舍条件差", desc: "住宿生在网上晒出闷热拥挤的宿舍照片，引发家长担忧。", base: 27 },
     { k: "sports_hurt3", n: "运动受伤", title: "学生在体育活动中受伤", desc: "一名学生在体育活动中受伤，家长质疑学校安全防护不足。", base: 25 },
     { k: "exam_unfair", n: "考试不公", title: "网传考试评分存在不公", desc: "有家长质疑考试评分存在暗箱操作，要求学校公开说明。", base: 28 },
+    // —— 本轮扩充：4 条学生心理类（含 1 条严重） ——
+    { k: "psy_hollow", n: "空虚感", title: "网传学生普遍感到迷茫", desc: "有帖子称不少学生对未来感到迷茫、缺乏动力，引发对学生心理状态的关注。", base: 30, requiresLowPsy: true },
+    { k: "psy_eat", n: "情绪性进食", title: "网传学生用暴食缓解压力", desc: "有家长发现孩子靠暴饮暴食缓解压力，相关讨论在网上扩散。", base: 32, requiresLowPsy: true },
+    { k: "psy_selfblame", n: "自我否定", title: "学生自责言论被曝光", desc: "有学生在网络上写下大量自责的内容，被同学截图传播，引发担忧。", base: 36, requiresLowPsy: true },
+    { k: "major_fall2", n: "重大事件", title: "学生在校突发状况不幸离世", desc: "一名学生因长期压力在校突发严重状况，紧急送医后仍不幸离世，事件迅速引爆网络，家长到校追责。", base: 100, major: true, requiresLowPsy: true },
+    // —— 本轮扩充：6 条其他类 ——
+    { k: "canteen_stink", n: "食堂异味", title: "食堂异味引发家长担忧", desc: "家长反映食堂附近有异味，担心食品安全，照片在网上传播。", base: 25 },
+    { k: "teacher_sleep", n: "课堂失职", title: "网传教师上课看手机", desc: "有学生拍到教师在课堂上长时间看手机，质疑教学态度。", base: 27 },
+    { k: "fee_extra2", n: "额外费用", title: "家长质疑学校额外收费", desc: "家长晒出未公示的收费项目，质疑学校乱收费。", base: 26 },
+    { k: "dorm_noise", n: "宿舍噪音", title: "宿舍噪音影响休息", desc: "住宿生反映宿舍噪音大、影响睡眠，相关帖子引发共鸣。", base: 22 },
+    { k: "sports_hurt4", n: "运动安全", title: "学生运动受伤家长追责", desc: "学生在体育活动中受伤，家长在网络上追责学校安全防护不足。", base: 28 },
+    { k: "exam_burden", n: "课业负担", title: "网传学生课业负担过重", desc: "有网友爆料学生作业量过大，休息时间严重不足，引发讨论。", base: 24 },
   ];
 
 
