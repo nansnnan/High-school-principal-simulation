@@ -135,6 +135,7 @@ ${eraText}。若处理不当，学校声誉将受到严重影响。</div>
         <div class="event-opts">
           <div class="event-opt" data-o="0"><div class="t">置之不理</div><div class="d">任其发酵，声誉将在约 ${op.days} 天内持续下降（总计约 ${op.totalLoss} 点）</div></div>
           <div class="event-opt" data-o="1"><div class="t">出面解释</div><div class="d">发布声明，立即损失约 ${op.immediate} 点声誉，但能大幅减轻后续影响</div></div>
+          <div class="event-opt" data-o="2"><div class="t">压制消息热度</div><div class="d">50% 成功：热度大幅下降、影响变小；失败：热度反弹，影响更大</div></div>
         </div>`,
       onOpen: (body) => {
         body.querySelectorAll(".event-opt").forEach((el) => {
@@ -143,10 +144,29 @@ ${eraText}。若处理不当，学校声誉将受到严重影响。</div>
             if (o === 0) {
               op.response = "ignore";
               G.addLog(`学校对「${op.title}」未作回应，舆论持续发酵`, "danger");
-            } else {
+            } else if (o === 1) {
               op.response = "explain";
               G.game.reputation = G.clamp(G.game.reputation - op.immediate, 0, 100);
               G.addLog(`学校就「${op.title}」发布声明，声誉损失 ${op.immediate} 点`, "warn");
+            } else {
+              op.response = "suppress";
+              const success = Math.random() < 0.5;
+              op.suppressSuccess = success;
+              if (success) {
+                op.dailyLoss = Math.round(op.dailyLoss * 0.3 * 10) / 10;
+                const cost = Math.round(op.immediate * 0.15);
+                G.game.reputation = G.clamp(G.game.reputation - cost, 0, 100);
+                G.addLog(`学校设法压制「${op.title}」的热度，舆论迅速降温`, "success");
+              } else {
+                op.dailyLoss = Math.round(op.dailyLoss * 1.8 * 10) / 10;
+                op.days += 3;
+                const cost = Math.round(op.immediate * 0.1);
+                G.game.reputation = G.clamp(G.game.reputation - cost, 0, 100);
+                G.game.announcements = G.game.announcements || [];
+                G.game.announcements.unshift({ day: G.game.time.day, t: "舆论升级", c: `压制「${op.title}」未能奏效，消息热度反而大幅上升。`, showDays: 7, violation: true });
+                if (G.game.announcements.length > 60) G.game.announcements.length = 60;
+                G.addLog(`压制「${op.title}」失败，舆论进一步升级`, "danger");
+              }
             }
             G.closeModal(m.mask);
             if (!wasPaused) G.game.time.paused = false;
