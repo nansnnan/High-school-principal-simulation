@@ -517,6 +517,7 @@
             <div class="kv"><span class="k">状态</span><span class="v"><span class="pill ${statusPills[0]}">${s.status}</span>${s.repeat ? ' <span class="pill purple">复读生</span>' : ''}</span></div>
             ${s.repeat ? `<div class="kv"><span class="k">复读</span><span class="v">第 ${s.repeatCount} 次${s.lastGaokao ? `，上次高考 ${s.lastGaokao.score} 分` : ""}</span></div>` : ""}
             <div class="kv"><span class="k">住宿</span><span class="v">${s.boarding ? "住校" : "走读"}</span></div>
+            <div class="kv"><span class="k">行为分</span><span class="v">${s.behaviorScore == null ? 100 : s.behaviorScore} ${(() => { const d = G.disciplineLabel(s.behaviorScore == null ? 100 : s.behaviorScore); return d ? ` <span class="pill ${d.cls}">${d.n}</span>` : ""; })()}</span></div>
             <div class="kv"><span class="k">性格</span><span class="v">${G.personalityOf(s).n} <span class="mini">${G.esc(G.personalityOf(s).desc)}</span></span></div>
             <div class="kv"><span class="k">分科</span><span class="v">${s.stream ? (s.stream === "phys" ? "物理类（"+s.subj.slice(3).join("、")+"）" : "历史类（"+s.subj.slice(3).join("、")+"）") : "未选科（高一第一学期）"}</span></div>
             <div class="kv"><span class="k">想上的大学</span><span class="v">${G.esc(s.wantU || "尚未确定")}</span></div>
@@ -548,6 +549,7 @@
           <h2>成绩与状态走势 <span class="r">最近 ${hist.length} 个月</span></h2>
           <canvas class="chart" id="stu-chart" width="700" height="200"></canvas>
         </div>
+        ${(s.records && s.records.length) ? `<div class="card" style="margin:12px 0 0;background:var(--panel2)"><h2>行为记录</h2>${s.records.slice(-10).reverse().map(r => `<div class="kv"><span class="k">${G.monthDay(r.day)}</span><span class="v">${G.esc(r.text)} <span class="mini">${r.delta > 0 ? "+" : ""}${r.delta}</span></span></div>`).join("")}</div>` : ""}
         ${s.notes && s.notes.length ? `<div class="card" style="margin:12px 0 0;background:var(--panel2)"><h2>成长记录</h2>${s.notes.map(n => `<div class="kv"><span class="k">${n.y}年${n.m}月</span><span class="v">${G.esc(n.t)}</span></div>`).join("")}</div>` : ""}
       `,
       onOpen: (body) => {

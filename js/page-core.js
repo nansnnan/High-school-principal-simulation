@@ -280,7 +280,7 @@
                 ${shown.length ? shown.map(s => {
                   const pi = G.psychIndex(s.psych);
                   return `<tr class="clickable" data-act="stuDetail" data-id="${s.id}">
-                    <td><b>${G.esc(s.name)}</b></td>
+                    <td><b>${G.esc(s.name)}</b>${(() => { const d = G.disciplineLabel(s.behaviorScore == null ? 100 : s.behaviorScore); return d ? ` <span class="pill ${d.cls}">${d.n}</span>` : ""; })()}</td>
                     <td>${s.gender}</td>
                     <td>高${["一", "二", "三"][s.grade - 1] || "-"} · ${s.cls || "—"}${s.repeat ? ' <span class="pill purple">复读</span>' : ''} <span class="mini">${s.boarding ? "住校" : "走读"}</span></td>
                     <td>${s.stream ? (s.stream === "phys" ? "物理类" : "历史类") : `<span class="mini">未选科</span>`}</td>

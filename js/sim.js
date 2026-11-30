@@ -2,11 +2,11 @@
 (function () {
   const G = window.G;
   const DAY_MIN = 1440;
-  const SPEEDS = [1, 2, 4, 8, 16, 32, 64, 128, 512, 2048, 8192, 32768, 131072];
+  const SPEEDS = [0.1, 0.25, 0.5, 1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384, 32768, 65536, 131072];
   G.SPEEDS = SPEEDS;
 
   G.speedMul = function () {
-    return SPEEDS[G.game.time.speedIndex] || 1;
+    return (SPEEDS[G.game.time.speedIndex] || 1) / 60;
   };
 
   // ---------- 假期 ----------
@@ -263,6 +263,17 @@
         remain.push(id);
       }
       g.shameIds = remain;
+    }
+    // 开除流程执行
+    if (g.students && g.students.some((x) => x.expelAt != null && x.expelAt <= day)) {
+      const out = g.students.filter((x) => x.expelAt != null && x.expelAt <= day);
+      for (const s of out) {
+        G.addLog(`${s.name}（${s.cls || "—"} 班）因严重违纪被开除学籍`, "danger");
+        g.announcements = g.announcements || [];
+        g.announcements.unshift({ day, t: "开除决定", c: `${s.name} 因严重违纪，被学校开除学籍。`, showDays: 30 });
+      }
+      const ids = new Set(out.map((x) => x.id));
+      g.students = g.students.filter((x) => !ids.has(x.id));
     }
     const t = G.dateFromDay(day);
     const year = t.y, m = t.m, d = t.d;
@@ -621,6 +632,12 @@
       (n) => `${n}在课本空白处画了个小表情`,
       (n) => `${n}主动帮老师发了作业本`,
       (n) => `${n}把重要公式贴在了铅笔盒上`,
+      (n) => `${n}跟着老师把例题重新推了一遍`,
+      (n) => `${n}把不懂的知识点圈出来准备去问`,
+      (n) => `${n}和同桌分工整理了一份复习提纲`,
+      (n) => `${n}在课堂上做了一次小实验演示`,
+      (n) => `${n}记下老师强调的易错点`,
+      (n) => `${n}把黑板上的板书完整抄了下来`,
     ],
     pe: [
       (n) => `${n}在体育课上绕操场跑圈`,
@@ -672,6 +689,10 @@
       (n) => `${n}趴在窗边看操场上的人`,
       (n) => `${n}和同学比赛谁先跑到楼梯口`,
       (n) => `${n}把外套挂在椅背上`,
+      (n) => `${n}去走廊的饮水机接水`,
+      (n) => `${n}和同学比赛背单词`,
+      (n) => `${n}趴在课桌上补了会儿笔记`,
+      (n) => `${n}帮老师把实验器材搬回办公室`,
     ],
     lunch: [
       (n) => `${n}在食堂吃饭`,
@@ -684,6 +705,9 @@
       (n) => `${n}端着餐盘找了好久的座位`,
       (n) => `${n}在食堂排队时背单词`,
       (n) => `${n}买了一根冰棍慢慢吃`,
+      (n) => `${n}和同学拼桌吃饭聊着八卦`,
+      (n) => `${n}把不爱吃的菜夹给了同桌`,
+      (n) => `${n}吃完饭在教室看了会儿书`,
     ],
     evening: [
       (n) => `${n}在晚自习复习数学`,
@@ -700,6 +724,9 @@
       (n) => `${n}把当天的错题重新做了一遍`,
       (n) => `${n}在草稿纸上画了幅小漫画`,
       (n) => `${n}在晚自习偷偷听了一会儿歌`,
+      (n) => `${n}把明天的课预习了一遍`,
+      (n) => `${n}和同学互相抽背知识点`,
+      (n) => `${n}晚自习时忍不住和同桌聊了几句`,
     ],
     morning: [
       (n) => `${n}在早读大声朗读课文`,
@@ -754,6 +781,10 @@
       (n, st) => `${n}${st.gender === "女" ? "生理期不太舒服，趴在桌上休息" : "跑完操出了一身汗，去擦了擦"}`,
       (n) => `${n}揉了揉发酸的肩膀`,
       (n) => `${n}眼睛干涩，闭眼休息了几分钟`,
+      (n) => `${n}胃有点不舒服，喝了点热水`,
+      (n) => `${n}中午没吃饱，下午肚子一直响`,
+      (n) => `${n}打了个哈欠，揉了揉眼睛`,
+      (n) => `${n}去洗手间洗了把脸提神`,
     ],
     mentalPos: [
       (n) => `${n}和好朋友分享了一件开心事`,
@@ -779,6 +810,9 @@
       (n) => `${n}终于弄懂了一道困扰很久的题`,
       (n) => `${n}和好朋友一起规划了假期`,
       (n) => `${n}收到一张同学写的祝福卡片`,
+      (n) => `${n}在跑操时被同学拉着一起坚持下来`,
+      (n) => `${n}看到班级合照，笑得很开心`,
+      (n) => `${n}被同学夸字写得好看`,
     ],
     mentalNeg: [
       (n) => `${n}担心考不好，晚上翻来覆去睡不着`,
@@ -808,6 +842,9 @@
       (n) => `${n}看到别人被表扬，心里有点酸`,
       (n) => `${n}因为一次失误被全班责怪`,
       (n) => `${n}写了很多话又全都删掉了`,
+      (n) => `${n}觉得自己被大家忘记了`,
+      (n) => `${n}在厕所里待了很久才出来`,
+      (n) => `${n}把卷子揉成一团又展开`,
     ],
     dorm: [
       (n) => `${n}在宿舍把被子叠成了方块`,
@@ -858,6 +895,51 @@
     dorm: "life", library: "study", sport: "life", club: "life", social: "life",
   };
   const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+
+  G.commitViolation = function (s, rule, day) {
+    const g = G.game;
+    if (!s.records) s.records = [];
+    if (rule.penalty > 0) s.behaviorScore = Math.max(0, (s.behaviorScore || 100) - rule.penalty);
+    if (rule.warn) s.warnings = (s.warnings || 0) + 1;
+    s.records.push({ day, k: rule.k, n: rule.n, text: rule.text, delta: -rule.penalty });
+    if (rule.cheat) {
+      const subs = s.subj || G.CORE3;
+      const sub = subs[Math.floor(Math.random() * subs.length)];
+      s.sc[sub] = Math.round(s.sc[sub] * 0.5 * 10) / 10;
+    }
+    if (rule.immediateExpel || s.behaviorScore <= 0) {
+      s.expelAt = day + (rule.immediateExpel ? 0 : 7);
+    }
+    s.psych = G.clamp(s.psych - Math.min(20, rule.penalty * 0.3 + 3), 0, 100);
+    const label = G.disciplineLabel(s.behaviorScore);
+    g.announcements = g.announcements || [];
+    g.announcements.unshift({
+      day, t: "违规公示",
+      c: `${s.name}（${s.cls || "—"} 班）${rule.text}，${rule.penalty ? `扣 ${rule.penalty} 分` : "予以警告"}${rule.confiscate ? `，${rule.confiscate}` : ""}${label ? `，当前${label.n}` : ""}。`,
+      showDays: 7, violation: true,
+    });
+    if (g.announcements.length > 60) g.announcements.length = 60;
+    return rule;
+  };
+
+  G.grantMerit = function (s, merit, day) {
+    const g = G.game;
+    if (!s.records) s.records = [];
+    s.behaviorScore = Math.min(100, (s.behaviorScore || 100) + merit.score);
+    s.records.push({ day, k: "merit", n: "表扬", text: merit.text, delta: merit.score });
+    s.psych = G.clamp(s.psych + 3, 0, 100);
+    g.announcements = g.announcements || [];
+    g.announcements.unshift({ day, t: "表彰", c: `${s.name}（${s.cls || "—"} 班）${merit.text}，行为分 +${merit.score}。`, showDays: 7 });
+    if (g.announcements.length > 60) g.announcements.length = 60;
+  };
+
+  function weightedRule() {
+    let total = 0;
+    for (const r of G.RULES) total += r.weight;
+    let x = Math.random() * total;
+    for (const r of G.RULES) { x -= r.weight; if (x <= 0) return r; }
+    return G.RULES[0];
+  }
 
   const SHAME_TEMPLATES = [
     (n) => `${n}没来得及上厕所，弄脏了裤子，红着脸跑回宿舍`,
@@ -964,6 +1046,21 @@
     (n) => `${n}端水时不小心泼到了老师身上`,
     (n) => `${n}在走廊喊人外号，喊错了人`,
     (n) => `${n}把午饭钱弄丢了，饿着肚子过了一天`,
+    (n) => `${n}被老师点名读课文，却读错了行`,
+    (n) => `${n}在课堂上回答问题声音小得像蚊子`,
+    (n) => `${n}把板擦扔给同学，结果砸中了黑板`,
+    (n) => `${n}在操场上追球时摔进了泥坑`,
+    (n) => `${n}做课间操时同手同脚，被同学指出来`,
+    (n) => `${n}在操场边喝水呛到，咳得满脸通红`,
+    (n) => `${n}在食堂把饭卡掉进了汤里`,
+    (n) => `${n}打饭时喊错了菜名，被阿姨笑`,
+    (n) => `${n}端着饭找座位时撞到了桌角`,
+    (n) => `${n}在宿舍半夜说梦话被录了下来`,
+    (n) => `${n}洗漱时把牙膏挤到了手上`,
+    (n) => `${n}去厕所没带纸，只能向隔壁求助`,
+    (n) => `${n}上厕所时把校牌掉进了便池`,
+    (n) => `${n}在走廊喊同学，结果认错了人`,
+    (n) => `${n}和同学击掌没击上，一巴掌拍空了`,
   ];
 
   G.pushStudentFeed = function () {
@@ -971,6 +1068,28 @@
     const active = g.students.filter((s) => s.status === "在读");
     if (!active.length) return;
     const day = g.time.day, minute = g.time.minute;
+    let s0 = active[Math.floor(Math.random() * active.length)];
+    const scoreNorm = G.clamp(((s0.total || 0) - 300) / 350, 0, 1);
+
+    // 违规：成绩越好越守规矩，占全部行为的 0~2%
+    if (Math.random() < 0.002 + (1 - scoreNorm) * 0.018) {
+      const rule = weightedRule();
+      G.commitViolation(s0, rule, day);
+      const txt = `${s0.name}${rule.text}${rule.penalty ? `，扣 ${rule.penalty} 分` : "，被警告"}`;
+      g.feed = g.feed || [];
+      g.feed.unshift({ day, minute, name: s0.name, text: txt, type: "discipline" });
+      if (g.feed.length > 120) g.feed.length = 120;
+      return;
+    }
+    // 表彰：对学校有贡献
+    if (Math.random() < 0.004) {
+      const merit = G.MERITS[Math.floor(Math.random() * G.MERITS.length)];
+      G.grantMerit(s0, merit, day);
+      g.feed = g.feed || [];
+      g.feed.unshift({ day, minute, name: s0.name, text: `${s0.name}${merit.text}，行为分 +${merit.score}`, type: "merit" });
+      if (g.feed.length > 120) g.feed.length = 120;
+      return;
+    }
 
     // 丢脸（出糗）：心理短暂大幅下降，数日内恢复；如厕需求低时更容易出糗
     const lowToilet = active.some((x) => x.needs && x.needs.toilet < 25);
@@ -1062,9 +1181,39 @@
       }
     }
 
+    const eff = G.applyFeedEffect(s, type, day);
+    if (eff) text += `（${eff.label}）`;
     g.feed = g.feed || [];
     g.feed.unshift({ day, minute, name: s.name, text, type });
     if (g.feed.length > 120) g.feed.length = 120;
+  };
+
+  // 单条行为带来的即时影响（每名学生每天最多 3 次）
+  G.applyFeedEffect = function (s, type, day) {
+    if (!s.feedEff || s.feedEff.day !== day) s.feedEff = { day, n: 0 };
+    if (s.feedEff.n >= 3) return null;
+    s.feedEff.n++;
+    if (type === "study") {
+      const subs = s.subj || G.CORE3;
+      const sub = subs[Math.floor(Math.random() * subs.length)];
+      const inc = 0.1;
+      s.sc[sub] = Math.min(G.SUBJECT_FULL[sub], Math.round((s.sc[sub] + inc) * 10) / 10);
+      return { label: `${sub} +0.1` };
+    }
+    if (type === "mind") {
+      const up = Math.random() < 0.6;
+      s.psych = G.clamp(s.psych + (up ? 0.6 : -0.6), 0, 100);
+      return { label: `心理 ${up ? "+0.6" : "-0.6"}` };
+    }
+    if (type === "health") {
+      s.health = G.clamp(s.health + 0.3, 0, 100);
+      return { label: "健康 +0.3" };
+    }
+    if (type === "life") {
+      s.psych = G.clamp(s.psych + 0.3, 0, 100);
+      return { label: "心理 +0.3" };
+    }
+    return null;
   };
 
   // ---------- 时间推进 ----------
@@ -1114,7 +1263,7 @@
       let dt = Math.min(800, now - G._last);
       G._last = now;
       if (!G.game || G.game.time.paused) return;
-      const mul = Math.pow(2, G.game.time.speedIndex);
+      const mul = (G.SPEEDS[G.game.time.speedIndex] || 1) / 60;
       G.advanceMinutes((dt / 1000) * mul);
     }, 100);
   };

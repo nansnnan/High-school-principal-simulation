@@ -3,7 +3,7 @@
   const G = window.G;
   const SAVE_KEY = "principal_sim_save_v1";
   G.SAVE_KEY = SAVE_KEY;
-  G.VERSION = "1.0.15";
+  G.VERSION = "1.0.16";
 
   G.newGame = function (opts) {
     // opts: {province, city, county, provCode, cityCode, countyCode, name, usePrefix}
@@ -23,7 +23,7 @@
         level: countyMeta ? countyMeta.type || "县" : "县",
         localEdu: localEdu,
       },
-      time: { day: startDay, minute: 0, speedIndex: 0, paused: false },
+      time: { day: startDay, minute: 0, speedIndex: 9, paused: false },
       money: 3000, // 万元
       reputation: 15,
       tuition: 1200, // 元/学期
@@ -160,6 +160,11 @@
       // 兼容旧版本存档
       const def = G.defaultPolicies();
       if (!g.policies) g.policies = def;
+      // 旧版本倍速索引迁移（原 1x = 60 倍现实，新体系 64x 对应索引 9）
+      if (g.version && g.version < "1.0.16" && g.time) {
+        g.time.speedIndex = G.clamp((g.time.speedIndex || 0) + 9, 0, 20);
+        g.version = "1.0.16";
+      }
       if (!g.policies.weeklyQuota) g.policies.weeklyQuota = def.weeklyQuota;
       if (g.policies.classesPerDay == null) g.policies.classesPerDay = def.classesPerDay;
       if (!g.policies.classTimetables) g.policies.classTimetables = {};
@@ -195,6 +200,12 @@
       if (!g.radio) g.radio = { staff: [], playlist: [], lastHire: null };
       if (!g.feed) g.feed = [];
       if (!g.shameIds) g.shameIds = [];
+      for (const st of (g.students || [])) {
+        if (st.behaviorScore == null) st.behaviorScore = 100;
+        if (!st.records) st.records = [];
+        if (st.warnings == null) st.warnings = 0;
+        if (st.expelAt === undefined) st.expelAt = null;
+      }
       if (!g.sportsRecords) g.sportsRecords = {};
       if (!def.boardingSchedule) def.boardingSchedule = [];
       if (!g.policies.boarding) g.policies.boarding = "mixed";

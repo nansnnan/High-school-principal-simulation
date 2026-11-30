@@ -83,8 +83,8 @@
       push("radio", "播", "广播站播音", "上午大课间由广播站播报校园新闻与通知。");
     }
     // 最近事件公告
-    for (const a of (g.announcements || []).slice(0, 3)) {
-      if (day - a.day >= 0 && day - a.day <= 14) push("activity", "告", a.t, a.c);
+    for (const a of (g.announcements || []).slice(0, 8)) {
+      if (day - a.day >= 0 && day - a.day <= (a.showDays || 14)) push("activity", "告", a.t, a.c, a.violation);
     }
     return out;
   };

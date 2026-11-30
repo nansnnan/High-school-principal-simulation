@@ -27,6 +27,18 @@
           </div>
           ${screenItems.length ? screenItems.map(n => `<div class="screen-item ${n.urgent ? "urgent" : ""}"><span class="ic">${n.icon}</span>${G.esc(n.title)}：${G.esc(n.text)}</div>`).join("") : `<div class="screen-empty">暂无通知，校园一切正常</div>`}
         </div>
+        <div class="card" style="margin-bottom:14px">
+          <h2>校规校纪</h2>
+          <div class="hint" style="margin-bottom:8px">每位学生入学时有 100 分行为分，违反下列规定将扣分；扣至 50 分记过、30 分记大过、10 分留校察看、0 分进入开除流程（一周后开除）。表现优秀可获得加分。</div>
+          <div class="tbl-wrap"><table class="tbl">
+            <thead><tr><th>序号</th><th>违纪行为</th><th>处理</th></tr></thead>
+            <tbody>${G.RULES.map((r, i) => `<tr>
+              <td>${G.cnNum(i + 1)}</td>
+              <td>${G.esc(r.text)}</td>
+              <td>${r.penalty ? `扣 ${r.penalty} 分` : "警告"}${r.confiscate ? `，${G.esc(r.confiscate)}` : ""}${r.callParent ? "，通知家长" : ""}${r.immediateExpel ? "，直接开除" : ""}${r.police ? "，移交警方" : ""}</td>
+            </tr>`).join("")}</tbody>
+          </table></div>
+        </div>
         <div class="bulletin">
           <h3>学校公告栏</h3>
           ${notices.length ? notices.map(n => `<div class="paper">

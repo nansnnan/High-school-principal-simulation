@@ -2,6 +2,15 @@
 (function () {
   const G = window.G;
 
+  // 行为分标签
+  G.disciplineLabel = function (score) {
+    if (score <= 0) return { n: "开除流程", cls: "red" };
+    if (score <= 10) return { n: "留校察看", cls: "purple" };
+    if (score <= 30) return { n: "记大过", cls: "orange" };
+    if (score <= 50) return { n: "记过", cls: "gold" };
+    return null;
+  };
+
   G.personalityOf = function (stu) {
     if (!stu.personality) {
       const rnd = G.seeded("person" + stu.id);
@@ -65,6 +74,10 @@
       leaveCount: 0,
       boarding: false,
       needs: { food: G.rand(80, 98), sleep: G.rand(80, 98), rest: G.rand(80, 98), toilet: G.rand(80, 98) },
+      behaviorScore: 100,
+      warnings: 0,
+      records: [],
+      expelAt: null,
       repeatCount: 0,
       repeat: false,
       lastGaokao: null,

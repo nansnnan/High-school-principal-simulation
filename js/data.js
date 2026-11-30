@@ -200,6 +200,41 @@
   // 学生性格：影响压力、心理恢复速度、学习效率与复读倾向
   // stress 压力倍率 / psy 心理恢复倍率 / study 学习效率 / repeat 复读倾向
   // decay 每月心理自然下降 / vuln 需求未满足时的心理受损倍率
+
+  // 学生行为准则（校规）：penalty 为扣分，warn 为仅警告
+  G.RULES = [
+    { k: "uniform", n: "校服不整洁", text: "不穿校服或校服不整洁", penalty: 0, warn: true, weight: 14 },
+    { k: "sleepy", n: "课堂违纪", text: "上课睡觉或说话影响纪律", penalty: 0, warn: true, weight: 14 },
+    { k: "late", n: "迟到", text: "上学迟到", penalty: 5, weight: 14 },
+    { k: "eat", n: "课上进食", text: "携带食物并在上课期间食用", penalty: 5, weight: 10 },
+    { k: "hair", n: "仪容不端", text: "染发、烫发、佩戴耳环等不符合学生形象", penalty: 10, weight: 8 },
+    { k: "novel", n: "课上小说", text: "上课或自习课看小说", penalty: 10, weight: 8, confiscate: "小说没收至本学期结束" },
+    { k: "phone", n: "携带手机", text: "携带手机等智能设备进入校园", penalty: 20, weight: 6, confiscate: "物品没收至本学期结束" },
+    { k: "cards", n: "携带娱乐品", text: "携带扑克牌等影响学习效率的娱乐物品", penalty: 25, weight: 5, confiscate: "物品没收，永不归还" },
+    { k: "cigarette", n: "携带违禁品", text: "携带香烟、化妆品等严重影响学习的物品", penalty: 30, weight: 4, confiscate: "物品没收，永不归还" },
+    { k: "cheat", n: "考试作弊", text: "考试作弊", penalty: 30, weight: 5, cheat: true },
+    { k: "argue", n: "顶撞老师", text: "在课堂上与老师发生争执", penalty: 50, weight: 3, callParent: true },
+    { k: "fight", n: "同学冲突", text: "与其他同学吵架或动手", penalty: 70, weight: 2, callParent: true, both: true },
+    { k: "bullyWord", n: "言语欺凌", text: "言语辱骂或孤立他人等欺凌行为", penalty: 80, weight: 1.5, callParent: true, apology: true },
+    { k: "bullyHurt", n: "欺凌致轻伤", text: "动手打骂造成被欺凌者轻伤和严重心理伤害", penalty: 90, weight: 1, callParent: true, apology: true, compensate: true },
+    { k: "bullyHeavy", n: "欺凌致重伤", text: "动手打骂造成被欺凌者重伤和严重心理伤害", penalty: 100, weight: 0.4, immediateExpel: true, callParent: true, apology: true, compensate: true },
+    { k: "bullyDeath", n: "严重后果", text: "动手打骂造成被欺凌者严重重伤或死亡", penalty: 100, weight: 0.1, immediateExpel: true, police: true },
+  ];
+
+  // 有贡献的行为（加分）
+  G.MERITS = [
+    { text: "帮助低年级同学搬运物品", score: 5 },
+    { text: "在校园里拾金不昧", score: 6 },
+    { text: "主动维护校园环境", score: 4 },
+    { text: "在学科竞赛中获奖", score: 12 },
+    { text: "在运动会上为班级争光", score: 8 },
+    { text: "帮助生病的同学去医务室", score: 5 },
+    { text: "在文艺活动中表现突出", score: 6 },
+    { text: "制止了一起校园欺凌", score: 15 },
+    { text: "捡到贵重物品主动上交", score: 8 },
+    { text: "在社区志愿服务中受到表扬", score: 7 },
+  ];
+
   G.PERSONALITIES = [
     { k: "cheerful", n: "开朗", desc: "性格外向，心理恢复快，压力影响较小。", stress: 0.9, psy: 1.2, study: 1.0, repeat: 1.0, decay: 0, vuln: 0.85 },
     { k: "introvert", n: "内向", desc: "安静少言，心理波动小但恢复较慢。", stress: 0.95, psy: 0.85, study: 1.02, repeat: 1.0, decay: 0.05, vuln: 1.1 },
