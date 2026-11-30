@@ -240,15 +240,42 @@
   G.financeMonth = function (year, month) {
     const g = G.game;
     const active = g.students.filter((s) => s.status === "在读" || s.status === "休学").length;
-    const exempt = g.cfg.prov === "内蒙古自治区" && year >= 2012;
-    const tuitionPerYear = exempt ? 0 : g.tuition * 2;
-    const tuitionIncome = (active * tuitionPerYear) / 12 / 10000; // 万元
-    const fiscal = active * (0.5 * G.inflation(year)) / 12 * (g._fiscalCut || 1);
-    const donation = Math.max(0, (g.reputation - 30)) * 0.006 * (g.reputation / 100) + 0;
+    const boarding = g.students.filter((s) => (s.status === "在读" || s.status === "休学") && s.boarding).length;
+    const prov = g.cfg.prov;
+    const exemptTuition = prov === "内蒙古自治区" && year >= 2012;
+    const exemptBooks = prov === "内蒙古自治区" && year >= 2012;
+    const fees = g.fees || { lodging: 600, books: 500 };
+
+    const tuitionIncome = exemptTuition ? 0 : (active * (g.tuition || 0) * 2) / 12 / 10000;
+    // 食堂净收入：早中晚三餐，按学生数与食堂等级估算
+    const canteenLv = g.facilities.canteen || 0;
+    const mealPer = 0.015 * (1 + canteenLv * 0.08);
+    const canteenIncome = active * mealPer;
+    // 住宿费、书本费：每学期一次（2 月、9 月）
+    let dormIncome = 0, bookIncome = 0;
+    if (month === 9 || month === 2) {
+      dormIncome = (boarding * (fees.lodging || 0)) / 10000;
+      if (!exemptBooks) bookIncome = (active * (fees.books || 0)) / 10000;
+    }
+    // 其他费用（杂费等）
+    const otherIncome = active * 0.002;
+    const fiscal = (active * 0.5 * G.inflation(year)) / 12 * (g._fiscalCut || 1);
+    const donation = Math.max(0, (g.reputation - 30)) * 0.006 * (g.reputation / 100);
     const expense = G.monthlySalaryCost(year) + G.monthlyUpkeep();
-    const income = tuitionIncome + fiscal + donation;
+    const income = tuitionIncome + canteenIncome + dormIncome + bookIncome + otherIncome + fiscal + donation;
     g.money += income - expense;
-    g.history.finance.push({ y: year, m: month, income: Math.round(income * 10) / 10, expense: Math.round(expense * 10) / 10, bal: Math.round(g.money * 10) / 10 });
+    g.history.finance.push({
+      y: year, m: month,
+      income: Math.round(income * 100) / 100, expense: Math.round(expense * 100) / 100,
+      bal: Math.round(g.money * 100) / 100,
+      tuition: Math.round(tuitionIncome * 100) / 100,
+      canteen: Math.round(canteenIncome * 100) / 100,
+      dorm: Math.round(dormIncome * 100) / 100,
+      books: Math.round(bookIncome * 100) / 100,
+      other: Math.round(otherIncome * 100) / 100,
+      fiscal: Math.round(fiscal * 100) / 100,
+      donation: Math.round(donation * 100) / 100,
+    });
     if (g.history.finance.length > 200) g.history.finance.shift();
     if (g.money < 0) {
       g._debtMonths = (g._debtMonths || 0) + 1;
@@ -842,6 +869,12 @@
       (n) => `${n}主动帮老师整理了讲台上的教具`,
       (n) => `${n}把一道错题讲给同学听`,
       (n) => `${n}在笔记本上补充了老师没讲的推导`,
+      (n) => `${n}把一道题用两种方法解了出来`,
+      (n) => `${n}和同桌互相检查了课堂练习`,
+      (n) => `${n}向老师请教了一个超纲的问题`,
+      (n) => `${n}把重点内容整理成了一张思维导图`,
+      (n) => `${n}在课堂上完整地推导出了一个公式`,
+      (n) => `${n}主动帮老师分发了一次试卷`,
     ],
     pe: [
       (n) => `${n}在体育课上绕操场跑圈`,
@@ -912,6 +945,11 @@
       (n) => `${n}和同学讨论周末的作业`,
       (n) => `${n}在栏杆边吹了会儿风`,
       (n) => `${n}帮同学捡起了掉落的文具`,
+      (n) => `${n}在走廊上默背了一遍古诗`,
+      (n) => `${n}和同学比谁先跑到操场`,
+      (n) => `${n}去办公室交了一次作业`,
+      (n) => `${n}在窗边伸了个懒腰`,
+      (n) => `${n}和同学分享了一颗糖`,
     ],
     lunch: [
       (n) => `${n}在食堂吃饭`,
@@ -939,6 +977,10 @@
       (n) => `${n}吃完饭后在走廊消食`,
       (n) => `${n}把餐具整齐地放回了回收处`,
       (n) => `${n}和同学边吃边分享今天的新鲜事`,
+      (n) => `${n}在食堂帮同学占了个座位`,
+      (n) => `${n}打完饭发现忘带饭卡，借了同学的`,
+      (n) => `${n}吃完饭后把餐盘擦得干干净净`,
+      (n) => `${n}和同学拼桌吃了一份小炒`,
     ],
     evening: [
       (n) => `${n}在晚自习复习数学`,
@@ -970,6 +1012,10 @@
       (n) => `${n}晚自习时帮同学讲解了物理题`,
       (n) => `${n}在晚自习把本周的笔记整理成册`,
       (n) => `${n}晚自习时把台灯的亮度调亮了一档`,
+      (n) => `${n}晚自习时和同桌互相抽背了单词`,
+      (n) => `${n}在晚自习整理了一份错题清单`,
+      (n) => `${n}晚自习时把明天要交的作业检查了一遍`,
+      (n) => `${n}在晚自习默写了一遍化学方程式`,
     ],
     morning: [
       (n) => `${n}在早读大声朗读课文`,
@@ -1041,6 +1087,10 @@
       (n) => `${n}揉了揉发酸的眼睛`,
       (n) => `${n}起身活动了一下僵硬的脖子`,
       (n) => `${n}去卫生间用冷水洗了洗手`,
+      (n) => `${n}喝了一杯热牛奶暖暖胃`,
+      (n) => `${n}揉了揉久坐发麻的腿`,
+      (n) => `${n}在窗边深呼吸了几口气`,
+      (n) => `${n}把外套披上，还是有些发冷`,
     ],
     mentalPos: [
       (n) => `${n}和好朋友分享了一件开心事`,
@@ -1078,6 +1128,9 @@
       (n) => `${n}看到自己的字被贴在班级展示栏`,
       (n) => `${n}在课堂上被老师叫了一声“好样的”`,
       (n) => `${n}和室友一起把宿舍打扫得干干净净`,
+      (n) => `${n}收到家里寄来的包裹，笑得很开心`,
+      (n) => `${n}被同学拜托帮忙讲题，很有成就感`,
+      (n) => `${n}在走廊上看到晚霞，心情很好`,
     ],
     mentalNeg: [
       (n) => `${n}担心考不好，晚上翻来覆去睡不着`,
@@ -1119,6 +1172,9 @@
       (n) => `${n}觉得自己的努力没人看见`,
       (n) => `${n}把想说的话咽了回去`,
       (n) => `${n}在深夜反复刷着手机睡不着`,
+      (n) => `${n}担心自己会因为成绩被分到普通班`,
+      (n) => `${n}一个人坐在楼梯口发呆`,
+      (n) => `${n}把心事写在纸条上又撕掉了`,
     ],
     dorm: [
       (n) => `${n}在宿舍把被子叠成了方块`,

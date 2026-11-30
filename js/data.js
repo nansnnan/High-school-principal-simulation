@@ -271,6 +271,18 @@
     { k: "dorm_crowd", n: "宿舍拥挤", title: "宿舍拥挤问题被曝光", desc: "有学生晒出拥挤的宿舍照片，引发家长对住宿条件的担忧。", base: 24 },
     { k: "sports_injury2", n: "运动受伤", title: "学生在体育活动受伤引关注", desc: "一名学生在体育活动中受伤，家长质疑学校安全防护不足。", base: 26 },
     { k: "exam_anxiety", n: "考试焦虑", title: "网传学校考试压力过大", desc: "有网友爆料学校频繁考试，学生焦虑情绪蔓延。", base: 23 },
+    // —— 本轮扩充：4 条学生心理类（含 1 条严重） ——
+    { k: "psy_lonely", n: "孤独传闻", title: "网传多名学生陷入孤独", desc: "有帖子称学校里不少学生长期独来独往、缺乏交流，引发对学生心理健康的担忧。", base: 31, requiresLowPsy: true },
+    { k: "psy_sleepless", n: "失眠潮", title: "网传学生集体失眠", desc: "有家长反映孩子近期集体失眠、情绪不稳，怀疑与学校压力有关。", base: 35, requiresLowPsy: true },
+    { k: "psy_break", n: "压力崩溃", title: "学生因压力崩溃的视频流出", desc: "一名学生在教室外掩面痛哭的视频被传开，网友指责学校施压过重。", base: 39, requiresLowPsy: true },
+    { k: "major_loss", n: "重大事件", title: "学生因压力过大不幸离世", desc: "一名学生因长期承受过重压力，身体出现严重状况，紧急送医后仍不幸离世。家长悲痛万分，事件迅速在网络发酵。", base: 100, major: true, requiresLowPsy: true },
+    // —— 本轮扩充：6 条其他类 ——
+    { k: "canteen_rot", n: "食材腐坏", title: "食堂食材腐坏被曝光", desc: "有学生拍到食堂存放的食材已经腐坏，照片在网上流传。", base: 29 },
+    { k: "teacher_absent2", n: "教师缺勤", title: "网传教师长期缺勤", desc: "有家长反映个别教师长期缺勤、由代课老师顶替，质疑教学质量。", base: 26 },
+    { k: "fee_refund2", n: "退费拖延", title: "家长投诉退费长期拖延", desc: "部分家长投诉学校退费流程长期拖延，事情在网上发酵。", base: 24 },
+    { k: "dorm_heat", n: "宿舍条件", title: "住宿生吐槽宿舍条件差", desc: "住宿生在网上晒出闷热拥挤的宿舍照片，引发家长担忧。", base: 27 },
+    { k: "sports_hurt3", n: "运动受伤", title: "学生在体育活动中受伤", desc: "一名学生在体育活动中受伤，家长质疑学校安全防护不足。", base: 25 },
+    { k: "exam_unfair", n: "考试不公", title: "网传考试评分存在不公", desc: "有家长质疑考试评分存在暗箱操作，要求学校公开说明。", base: 28 },
   ];
 
 

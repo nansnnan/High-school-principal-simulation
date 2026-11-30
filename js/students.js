@@ -42,7 +42,7 @@
     const sc = {};
     for (const sub of G.SUBJECTS) {
       const full = G.SUBJECT_FULL[sub];
-      sc[sub] = G.clamp(full * (ab / 750) * 0.93 + G.gauss(0, full * 0.035), full * 0.22, full * 0.96);
+      sc[sub] = G.roundHalf(G.clamp(full * (ab / 750) * 0.93 + G.gauss(0, full * 0.035), full * 0.22, full * 0.96));
     }
     const person = G.PERSONALITIES[Math.floor(Math.random() * G.PERSONALITIES.length)];
     const stu = {
@@ -57,8 +57,9 @@
       sc,
       subj: null,
       stream: null,
-      total: G.sumSubjects(sc, G.SUBJECTS),
+      total: G.roundHalf(G.sumSubjects(sc, G.SUBJECTS)),
       ab,
+      midScore,
       ability,
       psych: G.clamp(G.gauss(72, 10), 45, 95),
       health: G.clamp(G.gauss(82, 8), 50, 98),
@@ -186,12 +187,12 @@
       const full = G.SUBJECT_FULL[sub];
       const space = Math.max(0, full - stu.sc[sub]);
       const inc = 0.0022 * space * ability * eff * G.rand(0.75, 1.25);
-      stu.sc[sub] = G.clamp(stu.sc[sub] + inc, 0, full);
+      stu.sc[sub] = G.roundHalf(G.clamp(stu.sc[sub] + inc, 0, full));
     }
     if (!stu.subj) {
-      stu.total = G.sumSubjects(stu.sc, G.SUBJECTS);
+      stu.total = G.roundHalf(G.sumSubjects(stu.sc, G.SUBJECTS));
     } else {
-      stu.total = G.sumSubjects(stu.sc, stu.subj);
+      stu.total = G.roundHalf(G.sumSubjects(stu.sc, stu.subj));
     }
 
     // 压力

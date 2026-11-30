@@ -3,7 +3,7 @@
   const G = window.G;
   const SAVE_KEY = "principal_sim_save_v1";
   G.SAVE_KEY = SAVE_KEY;
-  G.VERSION = "1.0.27";
+  G.VERSION = "1.0.28";
 
   G.newGame = function (opts) {
     // opts: {province, city, county, provCode, cityCode, countyCode, name, usePrefix}
@@ -27,6 +27,7 @@
       money: 3000, // 万元
       reputation: 15,
       tuition: 1200, // 元/学期
+      fees: { lodging: 600, books: 500 }, // 住宿费、书本费（元/学期）
       midLine: 480, // 中考录取线（750制）
       facilities: JSON.parse(JSON.stringify(G.INIT_FACILITIES)),
       teachers: [], logistics: [], leaders: {},
@@ -162,6 +163,7 @@
       // 兼容旧版本存档
       const def = G.defaultPolicies();
       if (!g.policies) g.policies = def;
+      if (!g.fees) g.fees = { lodging: 600, books: 500 };
       // 旧版本倍速索引迁移（原 1x = 60 倍现实，新体系 64x 对应索引 9）
       if (g.time && (!g.version || g.version < "1.0.17")) {
         // 统一回到默认 1x（每秒 1 游戏分钟）

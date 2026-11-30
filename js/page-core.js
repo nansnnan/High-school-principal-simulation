@@ -117,6 +117,31 @@
         </div>
       </div>
 
+      ${(() => {
+        const fin = (g.history.finance || []);
+        const last = fin[fin.length - 1];
+        if (!last) return "";
+        return `<div class="card">
+          <h2>最近月度收支 <span class="r">${last.y}年${last.m}月</span></h2>
+          <div class="grid g2">
+            <div>
+              <div class="kv"><span class="k">学费</span><span class="v">${last.tuition || 0} 万</span></div>
+              <div class="kv"><span class="k">食堂净收入</span><span class="v">${last.canteen || 0} 万</span></div>
+              <div class="kv"><span class="k">住宿费</span><span class="v">${last.dorm || 0} 万</span></div>
+              <div class="kv"><span class="k">书本费</span><span class="v">${last.books || 0} 万</span></div>
+              <div class="kv"><span class="k">其他费用</span><span class="v">${last.other || 0} 万</span></div>
+            </div>
+            <div>
+              <div class="kv"><span class="k">财政拨款</span><span class="v">${last.fiscal || 0} 万</span></div>
+              <div class="kv"><span class="k">社会捐赠</span><span class="v">${last.donation || 0} 万</span></div>
+              <div class="kv"><span class="k">支出</span><span class="v" style="color:var(--red)">${last.expense} 万</span></div>
+              <div class="kv"><span class="k">本月净收支</span><span class="v" style="color:${last.income - last.expense >= 0 ? "var(--green)" : "var(--red)"}">${(last.income - last.expense).toFixed(2)} 万</span></div>
+              <div class="kv"><span class="k">结余</span><span class="v">${G.fmtMoney(last.bal * 10000)} 元</span></div>
+            </div>
+          </div>
+        </div>`;
+      })()}
+
       <div class="card">
         <h2>学生动态 <span class="r">实时</span></h2>
         <div class="hint" style="margin-bottom:8px">按游戏时间实时滚动，展示学生在课堂、课间、食堂、宿舍等场景的行为。</div>
@@ -285,7 +310,7 @@
                     <td>高${["一", "二", "三"][s.grade - 1] || "-"} · ${s.cls || "—"}${s.repeat ? ' <span class="pill purple">复读</span>' : ''} <span class="mini">${s.boarding ? "住校" : "走读"}</span></td>
                     <td>${s.stream ? (s.stream === "phys" ? "物理类" : "历史类") : `<span class="mini">未选科</span>`}</td>
                     <td>${G.personalityOf(s).n}</td>
-                    <td class="mono">${s.total.toFixed(0)}</td>
+                    <td class="mono">${G.fmtScore(s.total)}</td>
                     <td style="color:${G.PSYCH_COLOR[pi]}">${G.PSYCH_LEVELS[pi]}</td>
                     <td style="color:${s.health >= 50 ? "var(--green)" : "var(--red)"}">${G.healthLabel(s)}</td>
                     <td><span class="pill ${s.status === "在读" ? "green" : s.status === "休学" ? "purple" : "orange"}">${s.status}</span></td>

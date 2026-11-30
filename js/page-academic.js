@@ -60,6 +60,11 @@
             </label>
             <div class="hint" style="max-width:360px">${isInner ? "根据自治区政策，2012 年起内蒙古所有公办高中免收学费，本项不产生收入。" : "学费是学校主要收入来源之一，但过高会降低报考意愿。"}</div>
           </div>
+          <div class="row" style="margin-top:10px">
+            <label class="fld"><span>住宿费（元/学期）</span><input type="number" value="${g.fees.lodging}" min="0" max="5000" step="50" data-change="setFee" data-k="lodging"></label>
+            <label class="fld"><span>书本费（元/学期）</span><input type="number" value="${g.fees.books}" min="0" max="3000" step="50" data-change="setFee" data-k="books"></label>
+            <div class="hint" style="max-width:320px">住宿费按住宿生收取，书本费按全体学生收取（每学期一次）；${isInner ? "2012 年起内蒙古免收书本费。" : ""}</div>
+          </div>
         </div>
 
         <div class="card">
@@ -82,6 +87,10 @@
     G.game.midLine = G.clamp(G.game.midLine + (+el.dataset.d), 300, 750);
     if (G.game.recruit) G.game.recruit.line = G.game.midLine;
     G.refreshView();
+  };
+  G.actions.setFee = function (el) {
+    G.game.fees[el.dataset.k] = G.clamp(+el.value || 0, 0, 5000);
+    G.toast("费用已更新");
   };
   G.actions.setTuition = function (el) {
     G.game.tuition = G.clamp(+el.value || 0, 0, 8000);

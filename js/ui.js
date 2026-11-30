@@ -606,7 +606,7 @@ ${eraText}。若处理不当，学校声誉将受到严重影响。</div>
     const rows = subs.map((sub) => {
       const v = s.sc[sub] || 0;
       const fullS = G.SUBJECT_FULL[sub];
-      return `<div class="kv"><span class="k">${sub}</span><span class="v mono">${v.toFixed(1)} / ${fullS}</span></div>`;
+      return `<div class="kv"><span class="k">${sub}</span><span class="v mono">${G.fmtScore(v)} / ${fullS}</span></div>`;
     }).join("");
     const hist = (s.hist || []).slice(-18);
     const statusPills = [
@@ -624,6 +624,7 @@ ${eraText}。若处理不当，学校声誉将受到严重影响。</div>
             <div class="kv"><span class="k">状态</span><span class="v"><span class="pill ${statusPills[0]}">${s.status}</span>${s.repeat ? ' <span class="pill purple">复读生</span>' : ''}</span></div>
             ${s.repeat ? `<div class="kv"><span class="k">复读</span><span class="v">第 ${s.repeatCount} 次${s.lastGaokao ? `，上次高考 ${s.lastGaokao.score} 分` : ""}</span></div>` : ""}
             <div class="kv"><span class="k">住宿</span><span class="v">${s.boarding ? "住校" : "走读"}</span></div>
+            <div class="kv"><span class="k">入学中考成绩</span><span class="v">${G.fmtScore(s.midScore != null ? s.midScore : s.ab)} 分</span></div>
             <div class="kv"><span class="k">行为分</span><span class="v">${s.behaviorScore == null ? 100 : s.behaviorScore} ${(() => { const d = G.disciplineLabel(s.behaviorScore == null ? 100 : s.behaviorScore); return d ? ` <span class="pill ${d.cls}">${d.n}</span>` : ""; })()}</span></div>
             <div class="kv"><span class="k">性格</span><span class="v">${G.personalityOf(s).n} <span class="mini">${G.esc(G.personalityOf(s).desc)}</span></span></div>
             <div class="kv"><span class="k">分科</span><span class="v">${s.stream ? (s.stream === "phys" ? "物理类（"+s.subj.slice(3).join("、")+"）" : "历史类（"+s.subj.slice(3).join("、")+"）") : "未选科（高一第一学期）"}</span></div>
@@ -649,7 +650,7 @@ ${eraText}。若处理不当，学校声誉将受到严重影响。</div>
           </div>
         </div>
         <div class="card" style="margin:12px 0 0;background:var(--panel2)">
-          <h2>各科成绩 <span class="r">总分 ${s.total.toFixed(1)} / ${full}</span></h2>
+          <h2>各科成绩 <span class="r">总分 ${G.fmtScore(s.total)} / ${full}</span></h2>
           <div class="grid g2">${rows}</div>
         </div>
         <div class="card" style="margin:12px 0 0;background:var(--panel2)">

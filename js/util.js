@@ -98,6 +98,13 @@
   G.lerp = function (a, b, t) {
     return a + (b - a) * t;
   };
+  G.roundHalf = function (v) {
+    return Math.round(v * 2) / 2;
+  };
+  G.fmtScore = function (v) {
+    const n = G.roundHalf(v);
+    return Number.isInteger(n) ? String(n) : n.toFixed(1);
+  };
   G.round1 = function (v) {
     return Math.round(v * 10) / 10;
   };
