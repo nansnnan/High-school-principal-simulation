@@ -215,7 +215,30 @@
     { k: "food_poison", n: "食物中毒", title: "多名学生不适，网传食物中毒", desc: "多名学生出现不适，网传食堂发生食物中毒，家长情绪激动。", base: 36 },
     { k: "decoration", n: "装修污染", title: "家长反映新装修教室异味严重", desc: "家长反映新装修教室异味严重，担心影响学生健康，相关话题登上热搜。", base: 28 },
     { k: "dorm_rule", n: "宿舍管理", title: "学生吐槽宿舍管理过于严苛", desc: "有学生发帖吐槽宿舍管理过于严苛，引发大量共鸣。", base: 20 },
+    // —— 学生心理类舆论 ——
+    { k: "psy_withdraw", n: "心理休学", title: "网传多名学生因心理问题休学", desc: "有帖子称学校多名学生因心理问题休学，家长群开始担忧。", base: 38, requiresLowPsy: true },
+    { k: "psy_selfharm", n: "自伤照片", title: "学生自伤照片在网络流传", desc: "一张学生自伤的照片被传上网，网友指责学校没有及时发现和干预。", base: 44, requiresLowPsy: true },
+    { k: "psy_suicide", n: "极端倾向", title: "网传有学生产生极端念头", desc: "有学生在社交平台透露极端念头，截图被大量转发，引发恐慌。", base: 48, requiresLowPsy: true },
+    { k: "psy_breakdown", n: "情绪崩溃", title: "学生情绪崩溃视频流出", desc: "一段学生在教室情绪崩溃的视频被传开，网友质疑学校压力管理。", base: 40, requiresLowPsy: true },
+    { k: "psy_ignore", n: "忽视心理", title: "家长举报学校忽视学生心理问题", desc: "有家长在网上举报学校对学生心理问题视而不见，话题持续发酵。", base: 36, requiresLowPsy: true },
+    { k: "psy_counselor", n: "咨询资质", title: "质疑心理老师资质", desc: "网友爆料学校心理辅导老师缺乏专业资质，引发讨论。", base: 32 },
+    { k: "psy_anxiety", n: "焦虑被嘲", title: "焦虑学生遭同学嘲笑", desc: "有焦虑症的学生被同学嘲笑，相关聊天记录流出，引发公愤。", base: 34, requiresLowPsy: true },
+    { k: "psy_bully_dorm", n: "宿舍霸凌", title: "网传宿舍存在心理霸凌", desc: "有学生匿名爆料宿舍中存在长期的孤立与心理霸凌。", base: 38, requiresLowPsy: true },
+    { k: "psy_letter", n: "遗书传闻", title: "网传学生留下遗书", desc: "网传有一名学生留下遗书，消息真假难辨，但家长已人心惶惶。", base: 50, requiresLowPsy: true },
+    { k: "psy_crisis", n: "心理危机", title: "校园心理危机传闻", desc: "网络上出现关于学校心理危机的传闻，媒体开始关注。", base: 42, requiresLowPsy: true },
+    // —— 其他舆论 ——
+    { k: "canteen_photo", n: "食堂卫生", title: "食堂卫生照片引发热议", desc: "有网友晒出食堂后厨的照片，质疑卫生状况，家长群议论纷纷。", base: 28 },
+    { k: "teacher_gift", n: "教师收礼", title: "网传教师收受礼物", desc: "有帖子称个别教师收受家长礼物，引发对师德的质疑。", base: 34 },
+    { k: "uniform_quality", n: "校服质量", title: "家长质疑校服质量与价格", desc: "家长反映校服质量差、价格高，相关帖子被大量转发。", base: 22 },
+    { k: "sports_injury", n: "体育受伤", title: "学生体育课受伤引关注", desc: "一名学生在体育课上受伤，家长质疑学校安全措施不到位。", base: 26 },
+    { k: "forced_class", n: "强制补课", title: "网传学校强制学生补课", desc: "有网友爆料学校强制学生参加有偿补课，引发热议。", base: 30 },
+    { k: "campus_safety", n: "周边安全", title: "校园周边安全隐患曝光", desc: "有家长发帖称校园周边存在安全隐患，要求学校与有关部门处理。", base: 24 },
+    { k: "tuition_rise", n: "学费上涨", title: "传学校将大幅上涨学费", desc: "网传学校将大幅上涨学费，家长情绪激动，纷纷求证。", base: 32 },
+    { k: "fake_promo", n: "虚假宣传", title: "质疑学校招生宣传不实", desc: "有网友质疑学校招生宣传夸大其词，晒出对比材料。", base: 28 },
+    { k: "teacher_punish", n: "教师体罚", title: "网传教师体罚学生", desc: "有帖子称教师体罚学生，配图在网上流传，引发关注。", base: 36 },
+    { k: "facility_hazard", n: "设施隐患", title: "校园设施安全隐患被曝光", desc: "有学生拍下破损的楼梯扶手与电线，质疑学校安全管理。", base: 25 },
   ];
+
 
   G.RULES = [
     { k: "uniform", n: "校服不整洁", text: "不穿校服或校服不整洁", penalty: 0, warn: true, weight: 14 },
