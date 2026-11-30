@@ -181,7 +181,7 @@
           <tbody>${rows || `<tr><td colspan="5" class="empty">暂无作息</td></tr>`}</tbody>
         </table></div>
         <div class="btn-row" style="margin-top:10px">
-          <button class="btn ghost sm" data-act="schMergeAdd" data-scope="day">添加通用时段</button>
+          <button class="btn ghost sm" data-act="schMergeAdd" data-scope="both">添加通用时段</button>
           <button class="btn ghost sm" data-act="schMergeAdd" data-scope="board">添加住宿生专用时段</button>
         </div>
         <div class="grid g2" style="margin-top:10px">
@@ -497,9 +497,14 @@
       const last = arr[arr.length - 1] || { end: 480 };
       arr.push({ name: "住宿时段", start: last.end, end: last.end + 30 });
     } else {
+      // 通用时段：走读与住宿两套作息同时添加，显示为“通用”
       const arr = p.schedule;
       const last = arr[arr.length - 1] || { end: 480 };
-      arr.push({ name: "新时段", start: last.end, end: last.end + 45 });
+      const item = { name: "新时段", start: last.end, end: last.end + 45 };
+      arr.push({ ...item });
+      if (!p.boardingSchedule.some((x) => x.name === item.name)) {
+        p.boardingSchedule.push({ ...item });
+      }
     }
     G.refreshView();
   };
@@ -871,6 +876,13 @@
 
   // ---------- 关于 ----------
   G.UPDATES = [
+    {
+      v: "1.0.23",
+      date: "本次更新",
+      items: [
+        "修复作息时间表「添加通用时段」被误加到走读专属的问题：现在通用时段会同时加入走读与住宿两套作息，并显示为「通用」",
+      ],
+    },
     {
       v: "1.0.22",
       date: "本次更新",
