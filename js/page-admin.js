@@ -547,12 +547,76 @@
     p.classesPerDayGrades[grade] = G.clamp(+el.value || 1, 1, 16);
     G.refreshView();
   };
-  function buildTimetable(quota, perDay) {
+  // 班级实际学习的科目（依据学生选科，未选科则为九科）
+  G.classSubjects = function (cls) {
+    const g = G.game;
+    const stus = g.students.filter((s) => s.cls === cls && s.status === "在读");
+    const counts = {};
+    for (const s of stus) if (s.subj) for (const sub of s.subj) counts[sub] = (counts[sub] || 0) + 1;
+    const subs = Object.keys(counts);
+    return subs.length ? subs : G.SUBJECTS.slice();
+  };
+
+  function buildTimetable(quota, perDay, grade, classSubs) {
     const days = 5;
+    const slots = perDay * days;
+    const counts = {};
+    let pool = [];
+    for (const k in quota) {
+      const n = Math.max(0, +quota[k] || 0);
+      if (!n) continue;
+      counts[k] = (counts[k] || 0) + n;
+      for (let i = 0; i < n; i++) pool.push(k);
+    }
+    // 自动补齐：课时要求是最低值，不足的格子用班级科目补足
+    const fillSubs = (classSubs || G.SUBJECTS).filter((x) => x !== "自习");
+    while (pool.length < slots) {
+      const k = fillSubs.length ? fillSubs[Math.floor(Math.random() * fillSubs.length)] : "自习";
+      pool.push(k);
+      counts[k] = (counts[k] || 0) + 1;
+    }
+    if (pool.length > slots) {
+      pool = pool.slice(0, slots);
+      for (const k in counts) delete counts[k];
+      for (const k of pool) counts[k] = (counts[k] || 0) + 1;
+    }
+
+    const sat = Array.from({ length: perDay }, () => "自习");
+    const sun = Array.from({ length: perDay }, () => "休息");
+
+    // 高三年级：连堂排列（同一科目连续两节），并分散到各天，避免一天全是同一科
+    if (grade === 3) {
+      const groups = [];
+      for (const sub in counts) {
+        let n = counts[sub];
+        while (n >= 2) { groups.push({ sub, n: 2 }); n -= 2; }
+        if (n === 1) groups.push({ sub, n: 1 });
+      }
+      G.shuffle(groups);
+      const grid = Array.from({ length: days }, () => []);
+      const daySub = Array.from({ length: days }, () => ({}));
+      let cursor = 0;
+      for (const grp of groups) {
+        for (let t = 0; t < days; t++) {
+          const d = (cursor + t) % days;
+          if (grid[d].length + grp.n > perDay) continue;
+          if ((daySub[d][grp.sub] || 0) + grp.n > 2) continue; // 每天同一科目最多两节
+          for (let i = 0; i < grp.n; i++) grid[d].push(grp.sub);
+          daySub[d][grp.sub] = (daySub[d][grp.sub] || 0) + grp.n;
+          cursor = (d + 1) % days;
+          break;
+        }
+      }
+      for (let d = 0; d < days; d++) {
+        while (grid[d].length < perDay) grid[d].push("自习");
+      }
+      return { week: grid, saturday: sat, sunday: sun };
+    }
+
+    // 高一、高二：自习优先排到下午第七~九节，其余科目填充前段
     const grid = Array.from({ length: days }, () => Array(perDay).fill(null));
-    const backStart = Math.max(0, perDay - 3); // 下午第七节起（每天最后 3 节）
-    let selfStudy = Math.max(0, +quota["自习"] || 0);
-    // 自习优先排到每天下午第七~九节，并逐日分散
+    const backStart = Math.max(0, perDay - 3);
+    let selfStudy = counts["自习"] || 0;
     while (selfStudy > 0) {
       let placed = false;
       for (let d = 0; d < days && selfStudy > 0; d++) {
@@ -562,7 +626,6 @@
       }
       if (!placed) break;
     }
-    // 后排已满时，剩下的自习放到前排
     while (selfStudy > 0) {
       let placed = false;
       for (let d = 0; d < days && selfStudy > 0; d++) {
@@ -572,18 +635,17 @@
       }
       if (!placed) break;
     }
-    // 其余科目填充剩余空位
     const remaining = {};
-    for (const k in quota) if (k !== "自习") remaining[k] = Math.max(0, +quota[k] || 0);
-    const capOf = (k) => Math.max(1, Math.ceil((+quota[k] || 0) / days));
+    for (const k in counts) if (k !== "自习") remaining[k] = counts[k];
+    const capOf = (k) => Math.max(1, Math.ceil((remaining[k] || 0) / days) + 1);
     const dayCount = Array.from({ length: days }, () => ({}));
-    const slots = [];
-    for (let s = 0; s < perDay; s++) for (let d = 0; d < days; d++) if (grid[d][s] === null) slots.push([d, s]);
-    for (const [d, s] of slots) {
-      let cands = Object.keys(remaining).filter(k => remaining[k] > 0 && (dayCount[d][k] || 0) < capOf(k));
-      if (!cands.length) cands = Object.keys(remaining).filter(k => remaining[k] > 0);
+    const list = [];
+    for (let s = 0; s < perDay; s++) for (let d = 0; d < days; d++) if (grid[d][s] === null) list.push([d, s]);
+    for (const [d, s] of list) {
+      let cands = Object.keys(remaining).filter((k) => remaining[k] > 0 && (dayCount[d][k] || 0) < capOf(k));
+      if (!cands.length) cands = Object.keys(remaining).filter((k) => remaining[k] > 0);
       if (!cands.length) { grid[d][s] = "自习"; continue; }
-      const weights = cands.map(k => remaining[k]);
+      const weights = cands.map((k) => remaining[k]);
       const sum = weights.reduce((a, b) => a + b, 0);
       let r = Math.random() * sum;
       let pick = cands[cands.length - 1];
@@ -592,37 +654,37 @@
       remaining[pick]--;
       dayCount[d][pick] = (dayCount[d][pick] || 0) + 1;
     }
-    // 每天上午/下午前段课程顺序打乱
     for (let d = 0; d < days; d++) {
       const vals = G.shuffle(grid[d].slice(0, backStart));
       for (let i = 0; i < backStart; i++) grid[d][i] = vals[i];
     }
-    return {
-      week: grid,
-      saturday: Array.from({ length: perDay }, () => "自习"),
-      sunday: Array.from({ length: perDay }, () => "休息"),
-    };
+    return { week: grid, saturday: sat, sunday: sun };
   }
 
   G.actions.genTimetable = function () {
     const g = G.game;
     const p = g.policies;
     const grade = G._quotaGrade || 1;
-    const quota = (p.weeklyQuotaGrades || {})[grade] || p.weeklyQuota || {};
+    const quota0 = (p.weeklyQuotaGrades || {})[grade] || p.weeklyQuota || {};
     let total = 0;
-    for (const k in quota) total += Math.max(0, +quota[k] || 0);
+    for (const k in quota0) total += Math.max(0, +quota0[k] || 0);
     const map = p.classesPerDayGrades || (p.classesPerDayGrades = {});
     let perDay = map[grade] || p.classesPerDay || Math.max(1, Math.ceil(total / 5));
     perDay = Math.max(G.clamp(perDay, 1, 16), Math.ceil(total / 5));
     perDay = G.clamp(perDay, 1, 16);
     map[grade] = perDay;
-    const tt = buildTimetable(quota, perDay);
-    const classes = Array.from(new Set(g.students.filter(s => s.status !== "毕业" && s.cls && Math.floor(s.cls / 100) === grade).map(s => s.cls)));
+
+    const classes = Array.from(new Set(g.students.filter((s) => s.status !== "毕业" && s.cls && Math.floor(s.cls / 100) === grade).map((s) => s.cls)));
     if (!p.classTimetables) p.classTimetables = {};
     if (classes.length) {
-      for (const cls of classes) p.classTimetables[cls] = G.deepCopy(tt);
+      for (const cls of classes) {
+        const subs = G.classSubjects(cls);
+        const q = {};
+        for (const k in quota0) if (k === "自习" || subs.includes(k)) q[k] = quota0[k];
+        p.classTimetables[cls] = G.deepCopy(buildTimetable(q, perDay, grade, subs));
+      }
     } else {
-      p.timetable = G.deepCopy(tt);
+      p.timetable = G.deepCopy(buildTimetable({ ...quota0 }, perDay, grade, G.SUBJECTS));
     }
     G.toast(`已为高${["一", "二", "三"][grade - 1]}生成课表，每天 ${perDay} 节${classes.length ? `，应用到 ${classes.length} 个班` : ""}`);
     G.refreshView();
@@ -876,6 +938,14 @@
 
   // ---------- 关于 ----------
   G.UPDATES = [
+    {
+      v: "1.0.24",
+      date: "本次更新",
+      items: [
+        "课程表按班级选科过滤科目：只排该班实际学习的科目，并把未排满的课时自动补齐到班级科目",
+        "高三年级课表改为连堂排列（同一科目连续两节），如「数学 数学 英语 英语……」",
+      ],
+    },
     {
       v: "1.0.23",
       date: "本次更新",
