@@ -9,7 +9,7 @@
     render() {
       const g = G.game;
       const today = G.todayWeather();
-      const clim = G.climateOf(g.cfg.provCode);
+      const clim = G.climateOf(g.cfg.provCode, g.cfg.cityCode);
       const fc = G.forecast(7);
       const uni = G.uniformInfo();
       return `

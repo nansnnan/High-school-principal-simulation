@@ -36,6 +36,9 @@
     if (G.todayWeather) {
       const w = G.todayWeather();
       push("weather", "天", "今日天气", `${w.n}，${w.lo} ~ ${w.hi}°C，湿度 ${w.humid}%。`);
+      if (G.isWeatherStop && G.isWeatherStop(day)) {
+        push("notice", "停", "极端天气停课", `受${w.n}影响，今日全天停课，极端天气过后恢复上课。`, true);
+      }
     }
 
     if (G.isNightBeforeRest(day)) {

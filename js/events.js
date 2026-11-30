@@ -1432,6 +1432,174 @@
       ],
     },
     {
+      id: "short_day", type: "campus", weight: 3, title: "昼短夜长",
+      desc: "冬季日照时间很短，学生一早出门天还没亮。",
+      options: [
+        { label: "调整作息晚些到校", desc: "保障睡眠", run: () => { forAll((s) => { s.needs.sleep = G.clamp(s.needs.sleep + 5, 0, 100); }); return "学校调整了到校时间，学生睡得更足。"; } },
+        { label: "维持原作息", desc: "不调整", run: () => { forAll((s) => { s.psych = G.clamp(s.psych - 1, 0, 100); }); return "学生天不亮就要出门，有些疲惫。"; } },
+      ],
+    },
+    {
+      id: "weather_stop", type: "campus", weight: 3, title: "恶劣天气停课",
+      desc: "气象台发布预警，学校需要决定是否停课。",
+      options: [
+        { label: "停课避险", desc: "保障安全", run: () => { forAll((s) => { s.health = G.clamp(s.health + 1, 0, 100); }); return "学校停课避险，师生平安。"; } },
+        { label: "正常上课", desc: "坚持教学", run: () => { forAll((s) => { if (Math.random() < 0.1) s.health = G.clamp(s.health - 2, 0, 100); }); return "部分学生路上受了点影响。"; } },
+      ],
+    },
+    {
+      id: "cold_snap", type: "campus", weight: 3, title: "寒潮预警",
+      desc: "气温骤降，学校需要做好防寒准备。",
+      options: [
+        { label: "检查供暖与门窗", desc: "花费 2 万元", run: (g) => { g.money -= 2; forAll((s) => { s.health = G.clamp(s.health + 1, 0, 100); }); return "供暖充足，学生安心上课。"; } },
+        { label: "提醒添衣", desc: "简单处理", run: () => { forAll((s) => { if (Math.random() < 0.1) s.health = G.clamp(s.health - 2, 0, 100); }); return "仍有学生冻感冒了。"; } },
+      ],
+    },
+    {
+      id: "student_morning", type: "student", weight: 3, title: "早到学生",
+      desc: "有学生天没亮就到校自习。",
+      options: [
+        { label: "鼓励但提醒休息", desc: "关注健康", run: () => { forAll((s) => { s.psych = G.clamp(s.psych + 1, 0, 100); s.needs.sleep = G.clamp(s.needs.sleep - 2, 0, 100); }); return "学生学习热情高，但学校提醒注意休息。"; } },
+        { label: "表扬其勤奋", desc: "树立榜样", run: () => { forAll((s) => { s.stress = G.clamp(s.stress + 1, 0, 100); }); return "榜样带动了学习氛围，但压力略增。"; } },
+      ],
+    },
+    {
+      id: "student_sun", type: "student", weight: 3, title: "难得的好天气",
+      desc: "连续阴雨后迎来晴天，学生心情明显变好。",
+      options: [
+        { label: "组织课间户外活动", desc: "放松心情", run: () => { forAll((s) => { s.psych = G.clamp(s.psych + 2, 0, 100); s.health = G.clamp(s.health + 1, 0, 100); }); return "户外活动让学生精神焕发。"; } },
+        { label: "照常上课", desc: "不额外安排", run: () => "学生自己趁着课间晒了晒太阳。" },
+      ],
+    },
+    {
+      id: "student_rain", type: "student", weight: 3, title: "雨天情绪",
+      desc: "连日阴雨让部分学生情绪低落。",
+      options: [
+        { label: "开展室内活动", desc: "调节情绪", run: () => { forAll((s) => { s.psych = G.clamp(s.psych + 2, 0, 100); }); return "室内活动让学生心情好转。"; } },
+        { label: "顺其自然", desc: "不干预", run: () => { forAll((s) => { s.psych = G.clamp(s.psych - 1, 0, 100); }); return "阴雨天气让部分学生有些低落。"; } },
+      ],
+    },
+    {
+      id: "student_clothes", type: "student", weight: 3, title: "校服换季",
+      desc: "天气转凉，学校需要提醒学生换季校服。",
+      options: [
+        { label: "统一通知换季", desc: "规范着装", run: () => { forAll((s) => { s.health = G.clamp(s.health + 1, 0, 100); }); return "学生换上了合适的校服。"; } },
+        { label: "让学生自行决定", desc: "灵活处理", run: () => { forAll((s) => { if (Math.random() < 0.1) s.health = G.clamp(s.health - 1, 0, 100); }); return "部分学生穿少了有点着凉。"; } },
+      ],
+    },
+    {
+      id: "student_typhoon", type: "student", weight: 3, title: "台风影响",
+      desc: "沿海地区受台风影响，部分学生家中受灾。",
+      options: [
+        { label: "组织关心帮扶", desc: "花费 2 万元", run: (g) => { g.money -= 2; forAll((s) => { s.psych = G.clamp(s.psych + 2, 0, 100); }); return "学校为受灾学生提供了帮助。"; } },
+        { label: "正常上课", desc: "不额外安排", run: () => "部分学生因家中受灾有些分心。" },
+      ],
+    },
+    {
+      id: "rival_weather", type: "competition", weight: 3, title: "邻校应对天气",
+      desc: "邻校因极端天气停课，家长讨论纷纷。",
+      options: [
+        { label: "做好本校应对", desc: "稳妥", run: () => { forAll((s) => { s.health = G.clamp(s.health + 1, 0, 100); }); return "学校应对得当，家长认可。"; } },
+        { label: "照常上课", desc: "坚持教学", run: () => "部分家长有些担忧。" },
+      ],
+    },
+    {
+      id: "rival_open", type: "competition", weight: 3, title: "邻校开放日",
+      desc: "邻校举办开放日吸引生源。",
+      options: [
+        { label: "筹备本校开放日", desc: "花费 4 万元", run: (g) => { g.money -= 4; g._recruitBoost = (g._recruitBoost || 0) + 0.05; return "本校开放日同样吸引了不少家长。"; } },
+        { label: "专注教学", desc: "不跟风", run: () => "学校专注提升教学质量。" },
+      ],
+    },
+    {
+      id: "flood2", type: "disaster", weight: 2, title: "洪水预警",
+      desc: "持续降雨导致河流水位上涨。",
+      options: [
+        { label: "提前转移物资", desc: "花费 2 万元", run: (g) => { g.money -= 2; return "学校提前转移了重要物资，未受损失。"; } },
+        { label: "观望", desc: "暂不行动", run: (g) => { if (Math.random() < 0.4) g.money -= 5; return "部分设施受到轻微影响。"; } },
+      ],
+    },
+    {
+      id: "storm2", type: "disaster", weight: 3, title: "大风天气",
+      desc: "大风刮倒了校园里的几棵树。",
+      options: [
+        { label: "清理并加固", desc: "花费 2 万元", run: (g) => { g.money -= 2; return "倒伏的树木被清理，隐患消除。"; } },
+        { label: "暂时围起", desc: "简单处理", run: () => "倒伏树木被临时围起。" },
+      ],
+    },
+    {
+      id: "policy_weather", type: "policy", weight: 3, title: "极端天气应急演练",
+      desc: "上级要求学校完善极端天气应急预案。",
+      options: [
+        { label: "认真完善", desc: "花费 1 万元", run: (g) => { g.money -= 1; return "应急预案完善，应对能力提升。"; } },
+        { label: "简单更新", desc: "应付检查", run: () => "应急预案仅作了简单更新。" },
+      ],
+    },
+    {
+      id: "policy_health", type: "policy", weight: 3, title: "冬季健康要求",
+      desc: "上级要求学校加强冬季传染病防控。",
+      options: [
+        { label: "加强消杀与通风", desc: "花费 1 万元", run: (g) => { g.money -= 1; forAll((s) => { s.health = G.clamp(s.health + 1, 0, 100); }); return "冬季传染病得到有效防控。"; } },
+        { label: "常规提醒", desc: "简单处理", run: () => "部分学生出现了感冒。" },
+      ],
+    },
+    {
+      id: "policy_sport2", type: "policy", weight: 3, title: "冬季长跑",
+      desc: "上级要求开展冬季长跑活动。",
+      options: [
+        { label: "组织长跑", desc: "提升体质", run: () => { forAll((s) => { s.health = G.clamp(s.health + 2, 0, 100); s.stress = G.clamp(s.stress - 1, 0, 100); }); return "冬季长跑让学生体质增强。"; } },
+        { label: "形式开展", desc: "应付检查", run: () => "长跑活动流于形式。" },
+      ],
+    },
+    {
+      id: "money_heating", type: "money", weight: 3, title: "取暖费用",
+      desc: "冬季取暖费用上涨，学校需要增加预算。",
+      options: [
+        { label: "保障供暖", desc: "增加支出", run: (g) => { g.money -= 3; forAll((s) => { s.health = G.clamp(s.health + 1, 0, 100); }); return "学校保障了供暖，学生没有受冻。"; } },
+        { label: "适当节省", desc: "降低开支", run: (g) => { forAll((s) => { s.health = G.clamp(s.health - 1, 0, 100); }); return "教室有些冷，部分学生不太适应。"; } },
+      ],
+    },
+    {
+      id: "money_uniform", type: "money", weight: 3, title: "校服采购",
+      desc: "校服供应商提出调整价格。",
+      options: [
+        { label: "按新价采购", desc: "增加成本", run: (g) => { g.money -= 2; return "校服按新价格采购。"; } },
+        { label: "更换供应商", desc: "维持原价", run: (g) => { g.reputation = G.clamp(g.reputation - 1, 0, 100); return "更换供应商后质量略有下降。"; } },
+      ],
+    },
+    {
+      id: "alumni_winter", type: "money", weight: 3, title: "校友捐赠冬衣",
+      desc: "校友愿为学校捐赠一批过冬衣物。",
+      options: [
+        { label: "接受并发放", desc: "关怀学生", run: () => { forAll((s) => { s.health = G.clamp(s.health + 1, 0, 100); s.psych = G.clamp(s.psych + 1, 0, 100); }); return "过冬衣物发放到学生手中。"; } },
+        { label: "婉谢", desc: "保持独立", run: () => "学校婉谢了捐赠。" },
+      ],
+    },
+    {
+      id: "campus_tree", type: "campus", weight: 3, title: "校园绿化",
+      desc: "学校计划在校园里补种一些树木。",
+      options: [
+        { label: "组织植树", desc: "花费 1 万元", run: (g) => { g.money -= 1; forAll((s) => { s.psych = G.clamp(s.psych + 1, 0, 100); }); return "校园更加绿意盎然。"; } },
+        { label: "暂不安排", desc: "节省开支", run: () => "绿化计划暂缓。" },
+      ],
+    },
+    {
+      id: "campus_night", type: "campus", weight: 3, title: "夜间巡查",
+      desc: "有家长反映学校夜间巡查不足。",
+      options: [
+        { label: "加强夜间巡查", desc: "增加人手", run: () => { forAll((s) => { s.health = G.clamp(s.health + 1, 0, 100); }); return "夜间巡查加强了，家长更放心。"; } },
+        { label: "维持现状", desc: "不调整", run: () => "巡查维持原样。" },
+      ],
+    },
+    {
+      id: "teacher_weather", type: "campus", weight: 3, title: "教师值班",
+      desc: "极端天气下需要教师值班保障安全。",
+      options: [
+        { label: "安排教师值班", desc: "增加支出", run: (g) => { g.money -= 1; for (const t of g.teachers) t.morale = G.clamp(t.morale - 1, 0, 100); return "教师值班保障了学生安全。"; } },
+        { label: "依靠宿管", desc: "不额外安排", run: () => "宿管承担了大部分工作。" },
+      ],
+    },
+    {
       id: "open_class", type: "campus", weight: 3, title: "公开课",
       desc: "学校将开展一次公开课，邀请家长观摩。",
       options: [

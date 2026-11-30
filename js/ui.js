@@ -292,6 +292,7 @@ ${eraText}。若处理不当，学校声誉将受到严重影响。</div>
     { k: "map", n: "地图", i: "图" },
     { k: "notice", n: "公告", i: "告" },
     { k: "weather", n: "天气", i: "天" },
+    { k: "school", n: "校园", i: "校" },
     { k: "campus", n: "活动", i: "活" },
     { k: "students", n: "学生", i: "生" },
     { k: "needs", n: "需求", i: "需" },

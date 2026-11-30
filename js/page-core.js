@@ -42,7 +42,7 @@
   }
 
   G.updateFeed = function () {
-    const el = document.getElementById("student-feed");
+    const el = document.getElementById("avatar-feed");
     if (!el) {
       if (G._feedTimer) { clearInterval(G._feedTimer); G._feedTimer = null; }
       return;
@@ -144,12 +144,6 @@
       })()}
 
       <div class="card">
-        <h2>学生动态 <span class="r">实时</span></h2>
-        <div class="hint" style="margin-bottom:8px">按游戏时间实时滚动，展示学生在课堂、课间、食堂、宿舍等场景的行为。</div>
-        <div class="feed-list" id="student-feed"></div>
-      </div>
-
-      <div class="card">
         <h2>快速操作</h2>
         <div class="btn-row">
           <button class="btn ghost" data-act="go" data-page="students">学生名单</button>
@@ -161,11 +155,6 @@
         </div>
       </div>`;
     },
-  };
-
-  G.pages.dashboard.afterRender = function () {
-    G.updateFeed();
-    if (!G._feedTimer) G._feedTimer = setInterval(G.updateFeed, 1500);
   };
 
   G.actions.go = function (el) {
@@ -249,9 +238,37 @@
   G._stuFilter = { grade: 0, cls: 0, q: "" };
 
   G.pages.students = {
-    title: "学生名单",
-    desc: "查看与管理全校学生",
+    title: "学生",
+    desc: "名单与学生形象",
     render() {
+      const tab = G._stuTab || "list";
+      const tabs = `<div class="tabs">
+        <div class="tab ${tab === "list" ? "active" : ""}" data-act="stuTab" data-t="list">学生名单</div>
+        <div class="tab ${tab === "avatar" ? "active" : ""}" data-act="stuTab" data-t="avatar">学生形象</div>
+      </div>`;
+      if (tab === "avatar") return tabs + this.renderAvatar();
+      return tabs + this.renderList();
+    },
+    renderAvatar() {
+      const g = G.game;
+      const t = G.dateFromDay(g.time.day);
+      const clim = G.climateOf(g.cfg.provCode, g.cfg.cityCode);
+      const w = G.todayWeather ? G.todayWeather() : null;
+      let season = "秋季";
+      if (t.m >= 5 && t.m <= 9) season = "夏季";
+      else if (clim.winter && (t.m >= 11 || t.m <= 2)) season = "冬季";
+      return `
+        <div class="card">
+          <h2>学生形象 <span class="r">${clim.name}地区 · 当前${season}校服</span></h2>
+          <div class="hint" style="margin-bottom:8px">校服随季节与地区变化：夏季为短袖，秋季为长袖，北方、西北与青藏冬季为厚棉服。</div>
+          <canvas id="student-avatar-canvas" style="width:100%;height:280px"></canvas>
+        </div>
+        <div class="card" style="position:sticky;bottom:0;z-index:5">
+          <h2>学生动态 <span class="r">实时</span></h2>
+          <div class="feed-list" id="avatar-feed" style="max-height:200px"></div>
+        </div>`;
+    },
+    renderList() {
       const g = G.game;
       const f = G._stuFilter;
       let list = g.students.filter((s) => s.status !== "毕业" && s.status !== "退学");
@@ -344,6 +361,76 @@
     },
   };
 
+  G.pages.students.afterRender = function (view) {
+    if (G._stuTab !== "avatar") return;
+    const c = view.querySelector("#student-avatar-canvas");
+    if (c) G.drawStudentAvatars(c);
+    G.updateFeed();
+    if (G._avatarTimer) clearInterval(G._avatarTimer);
+    G._avatarTimer = setInterval(() => {
+      if (!document.getElementById("avatar-feed")) { clearInterval(G._avatarTimer); G._avatarTimer = null; return; }
+      G.updateFeed();
+    }, 1500);
+  };
+
+  G.drawStudentAvatars = function (canvas) {
+    if (!canvas || !G.game) return;
+    const g = G.game;
+    const dpr = window.devicePixelRatio || 1;
+    const rect = canvas.getBoundingClientRect();
+    const W = Math.max(300, rect.width);
+    const H = Math.max(240, rect.height || 280);
+    canvas.width = W * dpr; canvas.height = H * dpr;
+    const ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = "#eef3e4"; ctx.fillRect(0, 0, W, H);
+    const t = G.dateFromDay(g.time.day);
+    const clim = G.climateOf(g.cfg.provCode, g.cfg.cityCode);
+    let season = "autumn";
+    if (t.m >= 5 && t.m <= 9) season = "summer";
+    else if (clim.winter && (t.m >= 11 || t.m <= 2)) season = "winter";
+    const active = g.students.filter((s) => s.status === "在读");
+    const picks = active.slice().sort(() => Math.random() - 0.5).slice(0, 8);
+    const per = W / Math.max(1, picks.length);
+    picks.forEach((s, i) => {
+      const cx = per * (i + 0.5);
+      const cy = H * 0.62;
+      // 上衣颜色
+      let top = "#7fa6d9";
+      if (season === "summer") top = "#8ec3e6";
+      else if (season === "winter") top = "#43506b";
+      // 腿
+      ctx.fillStyle = "#3c3c3c";
+      ctx.fillRect(cx - 9, cy + 26, 7, 30);
+      ctx.fillRect(cx + 2, cy + 26, 7, 30);
+      // 身体
+      ctx.fillStyle = top;
+      ctx.fillRect(cx - 16, cy - 6, 32, 38);
+      // 手臂
+      ctx.fillStyle = top;
+      ctx.fillRect(cx - 24, cy - 4, 8, 28);
+      ctx.fillRect(cx + 16, cy - 4, 8, 28);
+      // 裙子（女生）
+      if (s.gender === "女") {
+        ctx.fillStyle = season === "winter" ? "#3a4560" : "#5b6f9e";
+        ctx.beginPath();
+        ctx.moveTo(cx - 18, cy + 26); ctx.lineTo(cx + 18, cy + 26);
+        ctx.lineTo(cx + 12, cy + 40); ctx.lineTo(cx - 12, cy + 40);
+        ctx.closePath(); ctx.fill();
+      }
+      // 头
+      ctx.beginPath(); ctx.arc(cx, cy - 22, 12, 0, Math.PI * 2);
+      ctx.fillStyle = "#f2d3b3"; ctx.fill();
+      // 头发
+      ctx.beginPath(); ctx.arc(cx, cy - 26, 12, Math.PI, 0); ctx.fillStyle = "#3a2a1a"; ctx.fill();
+      // 名牌
+      ctx.fillStyle = "#3f3427"; ctx.font = "11px sans-serif"; ctx.textAlign = "center";
+      ctx.fillText(s.name, cx, H - 16);
+    });
+  };
+
+  G.actions.stuTab = function (el) { G._stuTab = el.dataset.t; G.refreshView(); };
   G.actions.stuDetail = function (el) { G.showStudent(el.dataset.id); };
   G.actions.stuPage = function (el) {
     G._stuPage = Math.max(0, +el.dataset.p);
