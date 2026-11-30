@@ -1191,13 +1191,23 @@
       });
     }
     G.cleanBuffs();
+    // 是否处于正常上课日（有在读学生、非假期、非停课）
+    const hasStudents = g.students.some((s) => s.status === "在读");
+    const isVacation = !!(G.isRestDay(day) || G.isEpidemicStop(day));
+    const allowCampus = hasStudents && !isVacation;
     // 节日事件
     const fest = (window.CAL_DATA.yearFestivals || []).filter((f) => f.m === m && f.d === d);
-    if (fest.length && Math.random() < 0.2) {
+    if (fest.length && hasStudents && Math.random() < 0.2) {
       G.festivalEvent(fest[Math.floor(Math.random() * fest.length)]);
     }
     if (Math.random() < 0.018) {
-      const cand = POOL.concat(EXTRA).filter((e) => !e.cond || e.cond(g));
+      let cand = POOL.concat(EXTRA).filter((e) => !e.cond || e.cond(g));
+      // 校园类与学生类事件只在上课日、有学生时触发；寒暑假与未开学不出现
+      cand = cand.filter((e) => {
+        if (e.type === "student" || e.type === "campus") return allowCampus;
+        return true;
+      });
+      if (!cand.length) return;
       g.recentEvents = g.recentEvents || [];
       const avail = cand.filter((e) => !g.recentEvents.slice(-6).includes(e.id));
       const ev = G.pick(avail.length ? avail : cand);

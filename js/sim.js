@@ -335,8 +335,9 @@
     if (lowPsyMajor > 0 && Math.random() < 0.00006) G.triggerMajorOpinion(day);
 
     // 舆论事件：触发（概率极低）与每日发酵结算
+    const hasActiveStudents = g.students.some((s) => s.status === "在读");
     const unresolvedOpinions = (g.publicOpinions || []).filter((o) => o.response && !o.finished).length;
-    if (unresolvedOpinions < 2) {
+    if (hasActiveStudents && unresolvedOpinions < 2) {
       const lowPsyCount = g.students.filter((s) => s.status === "在读" && s.psych < 12).length;
       const p = 0.00025 + Math.min(0.0012, lowPsyCount * 0.0003);
       if (Math.random() < p) G.triggerPublicOpinion(day);
