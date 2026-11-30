@@ -663,6 +663,166 @@
         { label: "不回应", desc: "任其发展", run: (g) => { g.reputation = G.clamp(g.reputation - 2, 0, 100); return "谣言持续发酵，学校声誉受损。"; } },
       ],
     },
+    {
+      id: "club_room", type: "campus", weight: 4, title: "社团申请场地",
+      desc: "多个社团希望学校提供固定活动场地。",
+      options: [
+        { label: "开放教室供社团使用", desc: "需少量维护成本", run: (g) => { g.money -= 2; forAll((s) => { s.psych = G.clamp(s.psych + 2, 0, 100); }); return "社团有了固定场地，活动更有序。"; } },
+        { label: "暂不开放", desc: "维持现状", run: () => "社团暂时仍在校外或走廊活动。" },
+      ],
+    },
+    {
+      id: "research", type: "campus", weight: 4, title: "教研活动",
+      desc: "教研组计划开展一次跨校教研交流。",
+      options: [
+        { label: "支持教师参加", desc: "提升教学水平", run: (g) => { g._teachBoost = (g._teachBoost || 0) + 0.02; for (const t of g.teachers) t.morale = G.clamp(t.morale + 2, 0, 100); return "教研交流带回不少新方法。"; } },
+        { label: "教学任务为重", desc: "不参加", run: () => "学校未组织参加此次教研。" },
+      ],
+    },
+    {
+      id: "library_buy", type: "money", weight: 3, title: "图书馆采购",
+      desc: "图书馆希望添置一批新书和期刊。",
+      options: [
+        { label: "拨款 4 万元采购", desc: "提升阅读条件", run: (g) => { g.money -= 4; forAll((s) => { s.psych = G.clamp(s.psych + 1, 0, 100); }); return "新书上架，学生借阅热情高涨。"; } },
+        { label: "暂缓采购", desc: "节省经费", run: () => "采购计划被推迟。" },
+      ],
+    },
+    {
+      id: "green", type: "campus", weight: 3, title: "校园绿化",
+      desc: "学校计划开展一次校园绿化活动。",
+      options: [
+        { label: "组织师生植树", desc: "美化环境", run: (g) => { g.money -= 1; forAll((s) => { s.health = G.clamp(s.health + 1, 0, 100); }); return "校园多了一片新绿。"; } },
+        { label: "暂不安排", desc: "保持现状", run: () => "绿化活动暂未开展。" },
+      ],
+    },
+    {
+      id: "social_donate", type: "money", weight: 4, title: "社会捐助",
+      desc: "一家本地企业希望捐资助学。",
+      options: [
+        { label: "接受并用于奖学金", desc: "获得资金", run: (g) => { const amt = 8 + Math.round(g.reputation * 0.2); g.money += amt; return `获得 ${amt} 万元捐助。`; } },
+        { label: "婉拒", desc: "保持独立", run: () => "学校婉拒了捐助。" },
+      ],
+    },
+    {
+      id: "tuition_reduce", type: "policy", weight: 3, title: "学费减免",
+      desc: "部分家庭困难学生申请学费减免。",
+      options: [
+        { label: "同意减免", desc: "减少收入，提升口碑", run: (g) => { g.money -= 5; g.reputation = G.clamp(g.reputation + 2, 0, 100); return "学校为困难学生减免学费，家长十分感激。"; } },
+        { label: "按政策执行", desc: "严格审核", run: () => "学校按政策进行了审核。" },
+      ],
+    },
+    {
+      id: "scholarship_grant", type: "student", weight: 4, title: "奖学金发放",
+      desc: "本学期奖学金即将发放，如何评选引发讨论。",
+      options: [
+        { label: "按成绩与综合表现评选", desc: "公平公开", run: (g) => { g.reputation = G.clamp(g.reputation + 1, 0, 100); forAll((s) => { s.psych = G.clamp(s.psych + 1, 0, 100); }); return "评选过程公开透明，学生服气。"; } },
+        { label: "只按成绩", desc: "简单直接", run: () => "奖学金按成绩发放，部分学生有异议。" },
+      ],
+    },
+    {
+      id: "transfer_wave", type: "competition", weight: 3, title: "转学潮",
+      desc: "有传言部分成绩优秀的学生准备转去邻校。",
+      options: [
+        { label: "约谈并挽留", desc: "稳住生源", run: (g) => { g.reputation = G.clamp(g.reputation + 1, 0, 100); return "学校逐一沟通，多数学生选择留下。"; } },
+        { label: "尊重选择", desc: "不强留", run: (g) => { g._recruitBoost = (g._recruitBoost || 0) - 0.04; return "部分学生转走，生源受到影响。"; } },
+      ],
+    },
+    {
+      id: "psy_survey", type: "student", weight: 5, title: "心理健康普查",
+      desc: "教育局要求开展学生心理健康普查。",
+      options: [
+        { label: "认真组织并跟进辅导", desc: "关注学生心理", run: (g) => { forAll((s) => { s.psych = G.clamp(s.psych + 2, 0, 100); }); addBuff("心理普查", 120, { psych: 1 }); return "普查发现的问题得到及时辅导。"; } },
+        { label: "走个流程", desc: "应付检查", run: () => "普查草草完成，部分问题未被发现。" },
+      ],
+    },
+    {
+      id: "puppy_love", type: "student", weight: 4, title: "早恋苗头",
+      desc: "班主任发现有几名学生在交往，家长也有所察觉。",
+      options: [
+        { label: "耐心引导", desc: "关注而非打压", run: (g) => { forAll((s) => { s.psych = G.clamp(s.psych + 1, 0, 100); }); return "学校采取了温和的引导方式。"; } },
+        { label: "严肃处理", desc: "通报批评", run: (g) => { forAll((s) => { if (Math.random() < 0.3) s.psych = G.clamp(s.psych - 4, 0, 100); }); return "部分学生情绪受到影响。"; } },
+      ],
+    },
+    {
+      id: "game_addiction", type: "student", weight: 4, title: "网络游戏沉迷",
+      desc: "有学生沉迷网络游戏，成绩下滑明显。",
+      options: [
+        { label: "家校联合干预", desc: "关注学生状态", run: (g) => { forAll((s) => { if (s.total < 450) s.stress = G.clamp(s.stress - 3, 0, 100); }); return "家校联合帮助学生调整状态。"; } },
+        { label: "没收设备并通报", desc: "强硬处理", run: (g) => { forAll((s) => { if (Math.random() < 0.15) s.psych = G.clamp(s.psych - 5, 0, 100); }); return "部分学生产生了抵触情绪。"; } },
+      ],
+    },
+    {
+      id: "league", type: "competition", weight: 3, title: "校际联赛",
+      desc: "邻校邀请参加校际篮球联赛。",
+      options: [
+        { label: "报名参赛", desc: "花费 2 万元", run: (g) => { g.money -= 2; g.reputation = G.clamp(g.reputation + 1.5, 0, 100); forAll((s) => { s.psych = G.clamp(s.psych + 1, 0, 100); }); return "球队在联赛中表现出色，士气高涨。"; } },
+        { label: "专注学业", desc: "不参加", run: () => "学校未参加此次联赛。" },
+      ],
+    },
+    {
+      id: "rain_flood", type: "disaster", weight: 3, title: "暴雨内涝",
+      desc: "连日暴雨导致校园部分区域积水。",
+      options: [
+        { label: "组织排水抢险", desc: "花费 3 万元", run: (g) => { g.money -= 3; return "学校及时排水，未造成更大损失。"; } },
+        { label: "停课一天", desc: "保证安全", run: () => { forAll((s) => { s.health = G.clamp(s.health + 1, 0, 100); }); return "学校停课一天，师生平安。"; } },
+      ],
+    },
+    {
+      id: "flu_season", type: "disaster", weight: 4, title: "流感季节",
+      desc: "换季时节，校内感冒人数增多。",
+      options: [
+        { label: "加强通风消杀", desc: "控制传播", run: (g) => { forAll((s) => { s.health = G.clamp(s.health - 1, 0, 100); }); addBuff("防疫", 30, { health: 1 }); return "学校加强了通风消杀，情况得到控制。"; } },
+        { label: "提醒学生多穿衣服", desc: "简单提醒", run: (g) => { forAll((s) => { if (Math.random() < 0.1) s.health = G.clamp(s.health - 4, 0, 100); }); return "部分学生还是感冒了。"; } },
+      ],
+    },
+    {
+      id: "double_reduce", type: "policy", weight: 4, title: "“双减”政策",
+      desc: "教育部门要求减轻学生作业负担和校外培训负担。",
+      options: [
+        { label: "认真落实", desc: "调整作业量", run: (g) => { forAll((s) => { s.stress = G.clamp(s.stress - 6, 0, 100); }); addBuff("减负", 180, { psych: 1 }); return "学校减少了作业量，学生轻松了不少。"; } },
+        { label: "口头落实", desc: "维持原状", run: (g) => { g.reputation = G.clamp(g.reputation - 1, 0, 100); return "政策落实不到位，被上级提醒。"; } },
+      ],
+    },
+    {
+      id: "new_gaokao", type: "policy", weight: 4, title: "新高考改革",
+      desc: "本省将推行新高考选科模式，师生需要适应。",
+      options: [
+        { label: "组织选科指导", desc: "帮助学生规划", run: (g) => { forAll((s) => { s.stress = G.clamp(s.stress - 3, 0, 100); }); return "学校开展了选科指导，学生心里有了底。"; } },
+        { label: "按原计划教学", desc: "暂不调整", run: () => "师生对新政策仍有疑虑。" },
+      ],
+    },
+    {
+      id: "open_day", type: "campus", weight: 4, title: "校园开放日",
+      desc: "学校计划举办校园开放日，邀请家长和初中生参观。",
+      options: [
+        { label: "精心筹办", desc: "花费 5 万元", run: (g) => { g.money -= 5; g.reputation = G.clamp(g.reputation + 3, 0, 100); g._recruitBoost = (g._recruitBoost || 0) + 0.06; return "开放日反响热烈，招生咨询络绎不绝。"; } },
+        { label: "简单开放", desc: "节省开支", run: () => "开放日规模不大，反响一般。" },
+      ],
+    },
+    {
+      id: "satisfaction", type: "policy", weight: 3, title: "家长满意度调查",
+      desc: "学校发放家长满意度问卷，结果即将公布。",
+      options: [
+        { label: "公开结果并改进", desc: "坦诚面对", run: (g) => { g.reputation = G.clamp(g.reputation + 2, 0, 100); return "家长对学校的坦诚态度表示认可。"; } },
+        { label: "内部参考", desc: "不公开", run: () => "问卷结果仅作内部参考。" },
+      ],
+    },
+    {
+      id: "graduate_bless", type: "student", weight: 3, title: "毕业季祝福",
+      desc: "高三学生即将毕业，希望举办一场简短的欢送会。",
+      options: [
+        { label: "举办欢送会", desc: "花费 1 万元", run: (g) => { g.money -= 1; forAll((s) => { s.psych = G.clamp(s.psych + 3, 0, 100); }); return "欢送会温馨感人，毕业生备受鼓舞。"; } },
+        { label: "以班级为单位", desc: "简约处理", run: () => "各班自行组织了简单的告别。" },
+      ],
+    },
+    {
+      id: "safety_drill", type: "policy", weight: 3, title: "安全疏散演练",
+      desc: "学校将组织一次消防疏散演练。",
+      options: [
+        { label: "认真组织演练", desc: "提升安全意识", run: (g) => { forAll((s) => { s.health = G.clamp(s.health + 1, 0, 100); }); return "演练秩序井然，学生掌握了逃生要领。"; } },
+        { label: "简单走过场", desc: "节省时间", run: () => "演练匆匆结束，效果一般。" },
+      ],
+    },
   ];
 
   function parseMD(s) {

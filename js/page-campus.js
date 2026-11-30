@@ -27,6 +27,14 @@
           </div>
           ${screenItems.length ? screenItems.map(n => `<div class="screen-item ${n.urgent ? "urgent" : ""}"><span class="ic">${n.icon}</span>${G.esc(n.title)}：${G.esc(n.text)}</div>`).join("") : `<div class="screen-empty">暂无通知，校园一切正常</div>`}
         </div>
+        ${(() => {
+          const ops = (G.game.publicOpinions || []).filter(o => !o.finished);
+          if (!ops.length) return "";
+          return `<div class="card" style="margin-bottom:14px">
+            <h2>舆论动态 <span class="r">${ops.length} 起</span></h2>
+            ${ops.map(o => `<div class="kv"><span class="k">${G.esc(o.title)}</span><span class="v" style="text-align:right">${o.response ? (o.response === "ignore" ? "未回应，持续发酵" : "已发布声明") : "待处理"} · 已持续 ${o.elapsed}/${o.days} 天</span></div>`).join("")}
+          </div>`;
+        })()}
         <div class="card" style="margin-bottom:14px">
           <h2>校规校纪</h2>
           <div class="hint" style="margin-bottom:8px">每位学生入学时有 100 分行为分，违反下列规定将扣分；扣至 50 分记过、30 分记大过、10 分留校察看、0 分进入开除流程（一周后开除）。表现优秀可获得加分。</div>

@@ -118,6 +118,46 @@
     });
   };
 
+  // ---------- 舆论事件弹窗 ----------
+  G.showPublicOpinion = function (op) {
+    const wasPaused = G.game.time.paused;
+    G.game.time.paused = true;
+    const eraText = op.year < 2015 ? "此时网络尚不发达，消息主要在本地流传，传播较慢"
+      : op.year < 2023 ? "网络传播迅速，消息很快扩散到全市乃至全省"
+        : "自媒体时代，消息在短时间内被大量转发，舆论迅速发酵";
+    const m = G.modal({
+      title: "舆论事件",
+      maskClose: false,
+      html: `<div class="event-icon">论</div>
+        <div class="event-desc">${G.esc(op.desc)}
+
+${eraText}。若处理不当，学校声誉将受到严重影响。</div>
+        <div class="event-opts">
+          <div class="event-opt" data-o="0"><div class="t">置之不理</div><div class="d">任其发酵，声誉将在约 ${op.days} 天内持续下降（总计约 ${op.totalLoss} 点）</div></div>
+          <div class="event-opt" data-o="1"><div class="t">出面解释</div><div class="d">发布声明，立即损失约 ${op.immediate} 点声誉，但能大幅减轻后续影响</div></div>
+        </div>`,
+      onOpen: (body) => {
+        body.querySelectorAll(".event-opt").forEach((el) => {
+          el.onclick = () => {
+            const o = +el.dataset.o;
+            if (o === 0) {
+              op.response = "ignore";
+              G.addLog(`学校对「${op.title}」未作回应，舆论持续发酵`, "danger");
+            } else {
+              op.response = "explain";
+              G.game.reputation = G.clamp(G.game.reputation - op.immediate, 0, 100);
+              G.addLog(`学校就「${op.title}」发布声明，声誉损失 ${op.immediate} 点`, "warn");
+            }
+            G.closeModal(m.mask);
+            if (!wasPaused) G.game.time.paused = false;
+            G.updateTopbar();
+            if (G.refreshView) G.refreshView();
+          };
+        });
+      },
+    });
+  };
+
   // ---------- 顶栏 ----------
   G.updateMusicFloat = function () {
     const el = document.getElementById("music-float");

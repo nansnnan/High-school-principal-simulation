@@ -320,6 +320,15 @@
       }
     }
 
+    // 舆论事件：触发（概率极低）与每日发酵结算
+    const unresolvedOpinions = (g.publicOpinions || []).filter((o) => o.response && !o.finished).length;
+    if (unresolvedOpinions < 2) {
+      const lowPsyCount = g.students.filter((s) => s.status === "在读" && s.psych < 12).length;
+      const p = 0.00025 + Math.min(0.0012, lowPsyCount * 0.0003);
+      if (Math.random() < p) G.triggerPublicOpinion(day);
+    }
+    G.settlePublicOpinions(day);
+
     // 校园活动（广播、艺术节、运动会）
     if (G.campusDaily) G.campusDaily(day);
 
@@ -586,6 +595,65 @@
     G.addLog(`${year}年校外联考结束，平均 ${Math.round(avg)} 分，省内约第 ${rank} 名`, "info");
   };
 
+  // ---------- 舆论事件 ----------
+  G.eraFactor = function (year) {
+    if (year < 2015) return 0.6;
+    if (year < 2023) return 1.3;
+    return 2.2;
+  };
+  G.eraDays = function (year) {
+    if (year < 2015) return 30;
+    if (year < 2023) return 14;
+    return 7;
+  };
+
+  G.triggerPublicOpinion = function (day) {
+    const g = G.game;
+    const t = G.dateFromDay(day);
+    const active = g.students.filter((s) => s.status === "在读");
+    const lowPsy = active.filter((s) => s.psych < 12);
+    const pool = G.PUBLIC_OPINIONS.filter((o) => !o.requiresLowPsy || lowPsy.length);
+    if (!pool.length) return;
+    const tpl = pool[Math.floor(Math.random() * pool.length)];
+    const era = G.eraFactor(t.y);
+    const days = G.eraDays(t.y);
+    const severity = Math.round(tpl.base * (0.85 + Math.random() * 0.4));
+    const op = {
+      id: G.uid("po"), startDay: day, year: t.y, k: tpl.k, n: tpl.n,
+      title: tpl.title, desc: tpl.desc, severity, era, days, elapsed: 0,
+      response: null, finished: false,
+      totalLoss: Math.round(severity * era),
+      dailyLoss: Math.round((severity * era) / days * 10) / 10,
+      immediate: Math.round(severity * era * 0.45),
+    };
+    g.publicOpinions.push(op);
+    G.addLog(`舆论事件：${op.title}`, "danger");
+    g.announcements = g.announcements || [];
+    g.announcements.unshift({ day, t: "舆论关注", c: `${op.title}。${op.desc}`, showDays: 7 });
+    if (g.announcements.length > 60) g.announcements.length = 60;
+    if (G.showPublicOpinion) G.showPublicOpinion(op);
+  };
+
+  G.settlePublicOpinions = function (day) {
+    const g = G.game;
+    if (!g.publicOpinions || !g.publicOpinions.length) return;
+    for (const op of g.publicOpinions) {
+      if (op.finished || !op.response) continue;
+      if (op.elapsed >= op.days) { op.finished = true; continue; }
+      if (op.response === "ignore") {
+        g.reputation = G.clamp(g.reputation - op.dailyLoss, 0, 100);
+      } else {
+        g.reputation = G.clamp(g.reputation - op.dailyLoss * 0.12, 0, 100);
+      }
+      op.elapsed++;
+      if (op.elapsed >= op.days) {
+        op.finished = true;
+        G.addLog(`舆论「${op.title}」逐渐平息`, "info");
+      }
+    }
+    if (g.publicOpinions.length > 8) g.publicOpinions = g.publicOpinions.slice(-8);
+  };
+
   // ---------- 学生行为动态 ----------
   G.currentPeriod = function (day, minute) {
     const g = G.game;
@@ -641,6 +709,12 @@
       (n) => `${n}在课堂上做了一次小实验演示`,
       (n) => `${n}记下老师强调的易错点`,
       (n) => `${n}把黑板上的板书完整抄了下来`,
+      (n) => `${n}在课堂上做了满满一页推导`,
+      (n) => `${n}主动回答了老师抛出的思考题`,
+      (n) => `${n}和同桌合作完成了课堂小测`,
+      (n) => `${n}用红笔圈出了不懂的地方`,
+      (n) => `${n}在笔记本上画了思维导图`,
+      (n) => `${n}把老师讲的解题技巧记了下来`,
     ],
     pe: [
       (n) => `${n}在体育课上绕操场跑圈`,
@@ -696,6 +770,11 @@
       (n) => `${n}和同学比赛背单词`,
       (n) => `${n}趴在课桌上补了会儿笔记`,
       (n) => `${n}帮老师把实验器材搬回办公室`,
+      (n) => `${n}在走廊读了一会儿课文`,
+      (n) => `${n}和同学一起做了几道选择题`,
+      (n) => `${n}把教室的灯关掉又打开，玩得开心`,
+      (n) => `${n}趴在栏杆上看楼下打球`,
+      (n) => `${n}和同学比谁先背完课文`,
     ],
     lunch: [
       (n) => `${n}在食堂吃饭`,
@@ -711,6 +790,10 @@
       (n) => `${n}和同学拼桌吃饭聊着八卦`,
       (n) => `${n}把不爱吃的菜夹给了同桌`,
       (n) => `${n}吃完饭在教室看了会儿书`,
+      (n) => `${n}和同学比赛谁先吃完`,
+      (n) => `${n}帮食堂阿姨收拾了餐具`,
+      (n) => `${n}吃完饭去操场散了会儿步`,
+      (n) => `${n}把餐盘擦干净放回了回收处`,
     ],
     evening: [
       (n) => `${n}在晚自习复习数学`,
@@ -730,6 +813,10 @@
       (n) => `${n}把明天的课预习了一遍`,
       (n) => `${n}和同学互相抽背知识点`,
       (n) => `${n}晚自习时忍不住和同桌聊了几句`,
+      (n) => `${n}在晚自习完成了当天的错题整理`,
+      (n) => `${n}晚自习时向老师请教了问题`,
+      (n) => `${n}在晚自习默写了一遍英语单词`,
+      (n) => `${n}晚自习时把明天的文具准备好了`,
     ],
     morning: [
       (n) => `${n}在早读大声朗读课文`,
@@ -788,6 +875,11 @@
       (n) => `${n}中午没吃饱，下午肚子一直响`,
       (n) => `${n}打了个哈欠，揉了揉眼睛`,
       (n) => `${n}去洗手间洗了把脸提神`,
+      (n) => `${n}嗓子有点干，喝了半瓶水`,
+      (n) => `${n}肩膀上贴了块膏药`,
+      (n) => `${n}困得揉了揉太阳穴`,
+      (n) => `${n}去校医室量了体温`,
+      (n) => `${n}活动了一下久坐发僵的腰`,
     ],
     mentalPos: [
       (n) => `${n}和好朋友分享了一件开心事`,
@@ -816,6 +908,9 @@
       (n) => `${n}在跑操时被同学拉着一起坚持下来`,
       (n) => `${n}看到班级合照，笑得很开心`,
       (n) => `${n}被同学夸字写得好看`,
+      (n) => `${n}把攒下的零花钱捐给了公益箱`,
+      (n) => `${n}在走廊上帮陌生人捡起了东西`,
+      (n) => `${n}和同学约好一起进步`,
     ],
     mentalNeg: [
       (n) => `${n}担心考不好，晚上翻来覆去睡不着`,
@@ -848,6 +943,9 @@
       (n) => `${n}觉得自己被大家忘记了`,
       (n) => `${n}在厕所里待了很久才出来`,
       (n) => `${n}把卷子揉成一团又展开`,
+      (n) => `${n}觉得自己不被任何人理解`,
+      (n) => `${n}在草稿纸上写满了乱七八糟的字`,
+      (n) => `${n}盯着班级群里的消息看了很久`,
     ],
     dorm: [
       (n) => `${n}在宿舍把被子叠成了方块`,
@@ -1064,6 +1162,20 @@
     (n) => `${n}上厕所时把校牌掉进了便池`,
     (n) => `${n}在走廊喊同学，结果认错了人`,
     (n) => `${n}和同学击掌没击上，一巴掌拍空了`,
+    (n) => `${n}在课堂上把笔袋碰掉，笔撒了一地`,
+    (n) => `${n}被点名念自己的作文，读到一半卡壳`,
+    (n) => `${n}在走廊被同学撞得转了个圈`,
+    (n) => `${n}跑步时鞋底打滑，一屁股坐在跑道上`,
+    (n) => `${n}在操场边上系鞋带，被球砸中了背`,
+    (n) => `${n}打饭时把托盘端歪，汤洒了一桌`,
+    (n) => `${n}在食堂大声喊人，结果认错了背影`,
+    (n) => `${n}把饭卡放进洗衣机里洗了`,
+    (n) => `${n}在宿舍晒被子时被风吹走了一只拖鞋`,
+    (n) => `${n}半夜起夜撞到了床架，疼得不敢出声`,
+    (n) => `${n}在厕所唱歌被隔壁同学听出来`,
+    (n) => `${n}上厕所忘带纸，只能发消息求救`,
+    (n) => `${n}在走廊叫错了同学的名字，对方一脸茫然`,
+    (n) => `${n}想和同学握手，对方却给了个拥抱`,
   ];
 
   G.pushStudentFeed = function () {
