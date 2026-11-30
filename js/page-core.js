@@ -43,8 +43,23 @@
 
   G.AVATAR_IMAGES = {
     summer: ["assets/student_summer1.jpg", "assets/student_summer2.jpg"],
-    autumn: ["assets/student_autumn.jpg"],
-    winter: ["assets/student_winter.jpg"],
+    autumn: ["assets/student_autumn.jpg", "assets/student_autumn2.jpg"],
+    winter: ["assets/student_winter.jpg", "assets/student_winter2.jpg"],
+  };
+  // 当前季节（每年每季随机固定一张，直到季节结束）
+  G.avatarSeason = function (day) {
+    const t = G.dateFromDay(day);
+    const clim = G.climateOf(G.game.cfg.provCode, G.game.cfg.cityCode);
+    if (t.m >= 5 && t.m <= 9) return { key: "summer", year: t.y, name: "夏季" };
+    if (clim.winter && (t.m >= 11 || t.m <= 2)) return { key: "winter", year: t.m <= 2 ? t.y - 1 : t.y, name: "冬季" };
+    return { key: "autumn", year: t.y, name: "秋季" };
+  };
+  G.currentAvatarImage = function () {
+    const s = G.avatarSeason(G.game.time.day);
+    const imgs = G.AVATAR_IMAGES[s.key] || [];
+    if (!imgs.length) return null;
+    const idx = Math.floor(G.seeded("avatar-" + s.year + "-" + s.key)() * imgs.length) % imgs.length;
+    return { src: imgs[idx], season: s.key, year: s.year, name: s.name };
   };
 
   G.updateFeed = function () {
@@ -257,20 +272,14 @@
     },
     renderAvatar() {
       const g = G.game;
-      const t = G.dateFromDay(g.time.day);
       const clim = G.climateOf(g.cfg.provCode, g.cfg.cityCode);
-      const w = G.todayWeather ? G.todayWeather() : null;
-      let season = "autumn";
-      if (t.m >= 5 && t.m <= 9) season = "summer";
-      else if (clim.winter && (t.m >= 11 || t.m <= 2)) season = "winter";
-      const seasonName = season === "summer" ? "夏季" : season === "winter" ? "冬季" : "秋季";
-      const imgs = (G.AVATAR_IMAGES && G.AVATAR_IMAGES[season]) || [];
+      const pick = G.currentAvatarImage();
+      const seasonName = pick ? pick.name : "秋季";
       return `
         <div class="card">
-          <h2>学生形象 <span class="r">${clim.name}地区 · 当前${seasonName}校服</span></h2>
-          <div class="hint" style="margin-bottom:10px">校服随季节与地区变化：夏季短袖＋短裤/裙，秋季长袖＋长裤，北方、西北与青藏冬季为棉服＋长裤。</div>
-          ${imgs.length ? imgs.map((src, i) => `<img src="${src}" alt="学生形象" style="width:100%;display:block;border-radius:10px;margin-bottom:10px;box-shadow:0 2px 8px rgba(120,90,50,.15)">`).join("") : `<div class="empty">暂无该季节的学生形象图片</div>`}
-          <div class="hint">更多学生形象图片将陆续加入。</div>
+          <h2>学生形象 <span class="r">${clim.name}地区 · ${pick ? pick.year : ""} 年${seasonName}校服</span></h2>
+          <div class="hint" style="margin-bottom:10px">校服随季节与地区变化：夏季短袖＋短裤/裙，秋季长袖＋长裤，北方、西北与青藏冬季为棉服＋长裤。每年进入季节时会随机选用一张照片，直到季节结束。</div>
+          ${pick ? `<img src="${pick.src}" alt="学生形象" style="width:100%;display:block;border-radius:10px;box-shadow:0 2px 8px rgba(120,90,50,.15)">` : `<div class="empty">暂无该季节的学生形象图片</div>`}
         </div>
         <div class="card" style="position:sticky;bottom:0;z-index:5">
           <h2>学生动态 <span class="r">实时</span></h2>
