@@ -122,6 +122,10 @@
   G.showPublicOpinion = function (op) {
     const wasPaused = G.game.time.paused;
     G.game.time.paused = true;
+    if (op.major) {
+      G.showMajorOpinion(op, wasPaused);
+      return;
+    }
     const eraText = op.year < 2015 ? "此时网络尚不发达，消息主要在本地流传，传播较慢"
       : op.year < 2023 ? "网络传播迅速，消息很快扩散到全市乃至全省"
         : "自媒体时代，消息在短时间内被大量转发，舆论迅速发酵";
@@ -170,6 +174,49 @@ ${eraText}。若处理不当，学校声誉将受到严重影响。</div>
             }
             G.closeModal(m.mask);
             if (!wasPaused) G.game.time.paused = false;
+            G.updateTopbar();
+            if (G.refreshView) G.refreshView();
+          };
+        });
+      },
+    });
+  };
+
+  G.showMajorOpinion = function (op, wasPaused) {
+    const g = G.game;
+    const m = G.modal({
+      title: "重大事件",
+      maskClose: false,
+      html: `<div class="event-icon">重</div>
+        <div class="event-desc">${G.esc(op.desc)}</div>
+        <div class="event-desc" style="color:var(--red)">网络热度迅速攀升，若处理不当，学校声誉可能在一夜之间损失九成。</div>
+        <div class="event-opts">
+          <div class="event-opt" data-o="0"><div class="t">赔偿并妥善处理</div><div class="d">支付约 200 万元赔偿与善后，声誉损失约 35%</div></div>
+          <div class="event-opt" data-o="1"><div class="t">拒绝赔偿</div><div class="d">家长将诉诸司法程序，声誉可能损失九成以上，并面临罚款</div></div>
+        </div>`,
+      onOpen: (body) => {
+        body.querySelectorAll(".event-opt").forEach((el) => {
+          el.onclick = () => {
+            const o = +el.dataset.o;
+            if (o === 0) {
+              g.money -= 200;
+              g.reputation = G.clamp(g.reputation * 0.65, 0, 100);
+              op.response = "settle";
+              op.finished = true;
+              G.addLog(`学校与「${op.studentName}」家属达成赔偿协议，舆论逐渐平息`, "warn");
+            } else {
+              g.money -= 80;
+              g.reputation = G.clamp(g.reputation * 0.1, 0, 100);
+              op.response = "court";
+              op.elapsed = 0;
+              op.days = 2;
+              op.dailyLoss = Math.max(2, Math.round(g.reputation * 0.15));
+              g.announcements = g.announcements || [];
+              g.announcements.unshift({ day: g.time.day, t: "司法程序", c: `「${op.studentName}」事件进入司法程序，学校面临诉讼与舆论的双重压力。`, showDays: 30, violation: true });
+              G.addLog(`学校拒绝赔偿，事件进入司法程序，声誉遭受重创`, "danger");
+            }
+            G.closeModal(m.mask);
+            if (!wasPaused) g.time.paused = false;
             G.updateTopbar();
             if (G.refreshView) G.refreshView();
           };

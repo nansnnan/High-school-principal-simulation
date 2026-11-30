@@ -247,6 +247,18 @@
     { k: "campus_fire", n: "消防隐患", title: "校园消防隐患被曝光", desc: "有学生拍下消防通道被占用的照片，引发安全担忧。", base: 32 },
     { k: "fee_refund", n: "退费纠纷", title: "家长投诉退费难", desc: "部分家长投诉学校退费流程缓慢，事情在网上发酵。", base: 23 },
     { k: "student_photo", n: "隐私泄露", title: "学生照片被擅自公开", desc: "有学生的照片被擅自公开在网络上，引发隐私争议。", base: 27 },
+    // —— 本轮扩充：4 条学生心理类（含 1 条严重） ——
+    { k: "psy_depress", n: "抑郁忽视", title: "网传学校长期忽视学生抑郁", desc: "有帖子称学校对多名学生的抑郁情绪长期不闻不问，引发舆论关注。", base: 34, requiresLowPsy: true },
+    { k: "psy_cut", n: "自残传闻", title: "网传有学生出现自残行为", desc: "有学生被发现手腕有伤痕，消息传开后网友指责学校监管不力。", base: 40, requiresLowPsy: true },
+    { k: "psy_no_counsel", n: "辅导缺位", title: "家长质疑学校心理辅导形同虚设", desc: "家长反映学校心理咨询室长期无人值守，相关照片在网上流传。", base: 30, requiresLowPsy: true },
+    { k: "major_death", n: "重大事件", title: "学生在校突发意外，经抢救无效离世", desc: "一名学生因长期压力过大，在校突发身体异常，紧急送医后抢救无效离世。家长悲痛欲绝，要求学校给出说法，事件迅速引爆网络。", base: 100, major: true, requiresLowPsy: true },
+    // —— 本轮扩充：6 条其他类 ——
+    { k: "canteen_stale", n: "食材变质", title: "家长曝光食堂食材变质", desc: "家长在接送时拍到食堂后厨的变质食材，照片迅速传播。", base: 30 },
+    { k: "fee_extra", n: "额外收费", title: "网传学校巧立名目收费", desc: "有家长晒出多项额外收费单据，质疑学校乱收费。", base: 26 },
+    { k: "teacher_insult", n: "言语侮辱", title: "网传教师言语侮辱学生", desc: "有学生称被教师当众言语侮辱，录音在网上流传。", base: 33 },
+    { k: "dorm_safety", n: "宿舍安全", title: "宿舍安全隐患被曝光", desc: "有学生拍下宿舍私拉电线、消防设施缺失的照片，引发担忧。", base: 28 },
+    { k: "exam_leak", n: "试题泄露", title: "网传考试试题提前泄露", desc: "有网友爆料某次考试试题提前泄露，质疑考试公平。", base: 31 },
+    { k: "sports_field", n: "场地争议", title: "学校操场被指挪作他用", desc: "有居民反映学校操场被用于商业活动，学生锻炼受影响。", base: 22 },
   ];
 
 

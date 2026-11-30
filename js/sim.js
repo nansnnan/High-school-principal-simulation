@@ -320,6 +320,10 @@
       }
     }
 
+    // 重大舆论：概率低于 0.01%，需存在心理状态极差的学生
+    const lowPsyMajor = g.students.filter((s) => s.status === "在读" && s.psych < 25).length;
+    if (lowPsyMajor > 0 && Math.random() < 0.00006) G.triggerMajorOpinion(day);
+
     // 舆论事件：触发（概率极低）与每日发酵结算
     const unresolvedOpinions = (g.publicOpinions || []).filter((o) => o.response && !o.finished).length;
     if (unresolvedOpinions < 2) {
@@ -632,6 +636,38 @@
     g.announcements.unshift({ day, t: "舆论关注", c: `${op.title}。${op.desc}`, showDays: 7 });
     if (g.announcements.length > 60) g.announcements.length = 60;
     if (G.showPublicOpinion) G.showPublicOpinion(op);
+  };
+
+  // 重大舆论：学生在校不幸身亡，概率极低但影响极大
+  G.triggerMajorOpinion = function (day) {
+    const g = G.game;
+    const t = G.dateFromDay(day);
+    const active = g.students.filter((s) => s.status === "在读");
+    if (!active.length) return false;
+    const stu = active.slice().sort((a, b) => a.psych - b.psych)[0];
+    const tpl = G.PUBLIC_OPINIONS.find((o) => o.major);
+    if (!tpl) return false;
+    const name = stu.name, cls = stu.cls;
+    g.students = g.students.filter((s) => s.id !== stu.id);
+    g.shameIds = (g.shameIds || []).filter((id) => id !== stu.id);
+    g.time.paused = true;
+    const op = {
+      id: G.uid("po"), startDay: day, year: t.y, k: tpl.k, n: tpl.n, major: true,
+      title: tpl.title,
+      desc: `你校一名学生（${name}，${cls || "—"} 班）因长期压力过大，在校期间突发异常，紧急送医后经抢救无效不幸离世。家长悲痛欲绝，已来到学校要求给出说法，事件迅速在网络传开，引发轩然大波。`,
+      severity: 100, era: G.eraFactor(t.y), days: 1, elapsed: 0,
+      response: null, finished: false, studentName: name,
+      totalLoss: 90,
+      dailyLoss: Math.max(10, Math.round(g.reputation * 0.9)),
+      immediate: Math.round(g.reputation * 0.35),
+    };
+    g.publicOpinions.push(op);
+    G.addLog(`重大事件：${name} 在校期间不幸离世，舆论持续发酵`, "danger");
+    g.announcements = g.announcements || [];
+    g.announcements.unshift({ day, t: "重大事件", c: `${name}（${cls || "—"} 班）在校期间发生不幸，事件引发广泛关注，家长已到校。`, showDays: 30, violation: true });
+    if (g.announcements.length > 60) g.announcements.length = 60;
+    if (G.showPublicOpinion) G.showPublicOpinion(op);
+    return true;
   };
 
   G.settlePublicOpinions = function (day) {
