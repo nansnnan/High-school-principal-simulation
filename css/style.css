@@ -324,3 +324,10 @@ canvas.chart { display: block; max-width: 100%; }
 .feed-dot.ft-discipline { background: #b34a3a; }
 .feed-dot.ft-shame { background: #c02a6a; }
 .feed-text { flex: 1; color: var(--text); }
+
+/* SVG 图标 */
+.nav-item .ico { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; }
+.nav-item .ico svg { width: 18px; height: 18px; display: block; }
+.event-icon svg { width: 26px; height: 26px; display: block; }
+.fac-ico { display: inline-flex; width: 20px; height: 20px; vertical-align: -4px; color: var(--accent2); }
+.fac-ico svg { width: 20px; height: 20px; display: block; }

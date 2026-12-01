@@ -307,6 +307,18 @@
     { k: "dorm_cold", n: "宿舍供暖", title: "住宿生反映宿舍供暖不足", desc: "住宿生在网上反映宿舍供暖不足、夜里冻得睡不着。", base: 28 },
     { k: "sports_hurt5", n: "运动受伤", title: "学生在体育课受伤引关注", desc: "一名学生在体育课受伤，家长质疑学校防护措施不足。", base: 26 },
     { k: "exam_stress2", n: "考试压力", title: "网传考试压力导致学生失眠", desc: "有家长反映孩子因考试压力长期失眠，相关帖子引发共鸣。", base: 24 },
+    // —— 本轮扩充：4 条学生心理类（含 1 条严重） ——
+    { k: "psy_numb", n: "麻木", title: "网传学生对学习失去兴趣", desc: "有帖子称不少学生变得麻木、对什么都提不起兴趣，引发关注。", base: 30, requiresLowPsy: true },
+    { k: "psy_hate", n: "厌学", title: "网传学生出现厌学情绪", desc: "有家长反映孩子开始厌学、抗拒到校，相关讨论在网上扩散。", base: 34, requiresLowPsy: true },
+    { k: "psy_isolation", n: "自我隔离", title: "学生长期自我隔离被曝光", desc: "有学生被拍到长期独自待在角落、拒绝与人交流，引发担忧。", base: 36, requiresLowPsy: true },
+    { k: "major_fall3", n: "重大事件", title: "学生在校突发状况不幸离世", desc: "一名学生因长期心理压力在校突发严重状况，紧急送医后仍不幸离世。家长到校追责，事件迅速引爆网络。", base: 100, major: true, requiresLowPsy: true },
+    // —— 本轮扩充：6 条其他类 ——
+    { k: "canteen_slow", n: "食堂排队", title: "食堂排队时间过长", desc: "学生反映食堂排队时间过长，经常来不及吃饭，照片在网上流传。", base: 23 },
+    { k: "teacher_phone", n: "教师玩手机", title: "网传教师上课玩手机", desc: "有学生拍到教师在课堂上玩手机，质疑教学态度。", base: 26 },
+    { k: "fee_extra3", n: "乱收费", title: "家长举报学校乱收费", desc: "家长在网络举报学校存在乱收费现象，要求公开说明。", base: 27 },
+    { k: "dorm_water", n: "宿舍热水", title: "住宿生反映热水供应不足", desc: "住宿生在网上反映宿舍热水供应不足，冬天洗澡成问题。", base: 25 },
+    { k: "sports_hurt6", n: "运动受伤", title: "学生在体育活动中受伤", desc: "一名学生在体育活动中受伤，家长质疑学校安全防护不足。", base: 26 },
+    { k: "exam_copy", n: "抄袭传闻", title: "网传考试存在抄袭", desc: "有网友爆料考试中存在抄袭现象，质疑考试公平。", base: 28 },
   ];
 
 

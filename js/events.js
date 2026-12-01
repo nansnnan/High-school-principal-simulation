@@ -1592,6 +1592,166 @@
       ],
     },
     {
+      id: "class_wall", type: "campus", weight: 3, title: "班级文化墙",
+      desc: "各班准备布置班级文化墙。",
+      options: [
+        { label: "提供材料与经费", desc: "花费 1 万元", run: (g) => { g.money -= 1; forAll((s) => { s.psych = G.clamp(s.psych + 1, 0, 100); }); return "文化墙评比精彩纷呈。"; } },
+        { label: "学生自行设计", desc: "不投入", run: () => "学生自己动手布置了文化墙。" },
+      ],
+    },
+    {
+      id: "sports_train", type: "campus", weight: 3, title: "运动队训练",
+      desc: "校运动队希望增加训练时间。",
+      options: [
+        { label: "支持训练", desc: "提升成绩", run: () => { forAll((s) => { s.health = G.clamp(s.health + 1, 0, 100); }); return "运动队训练有序开展。"; } },
+        { label: "以学业为先", desc: "限制训练", run: () => "训练时间被压缩。" },
+      ],
+    },
+    {
+      id: "library_new", type: "campus", weight: 3, title: "图书馆新书上架",
+      desc: "图书馆新到一批书籍，需要整理上架。",
+      options: [
+        { label: "组织志愿者整理", desc: "提升效率", run: () => { forAll((s) => { s.psych = G.clamp(s.psych + 1, 0, 100); }); return "新书很快上架，学生借阅踊跃。"; } },
+        { label: "由馆员慢慢整理", desc: "不额外安排", run: () => "新书上架进度较慢。" },
+      ],
+    },
+    {
+      id: "student_poem", type: "student", weight: 3, title: "诗歌朗诵会",
+      desc: "语文组计划举办诗歌朗诵会。",
+      options: [
+        { label: "全力支持", desc: "花费 1 万元", run: (g) => { g.money -= 1; forAll((s) => { s.psych = G.clamp(s.psych + 1, 0, 100); }); return "朗诵会气氛热烈。"; } },
+        { label: "简单举办", desc: "节省开支", run: () => "朗诵会以班级形式简单开展。" },
+      ],
+    },
+    {
+      id: "student_science", type: "student", weight: 3, title: "科技小制作",
+      desc: "学生自发组织科技小制作展览。",
+      options: [
+        { label: "提供场地与材料", desc: "花费 1 万元", run: (g) => { g.money -= 1; g._teachBoost = (g._teachBoost || 0) + 0.01; return "科技展激发了学生的兴趣。"; } },
+        { label: "让学生自行开展", desc: "不投入", run: () => "展览规模有限。" },
+      ],
+    },
+    {
+      id: "student_volunteer", type: "student", weight: 3, title: "校内志愿岗",
+      desc: "学生希望设立校内志愿岗位。",
+      options: [
+        { label: "设立志愿岗", desc: "培养责任感", run: (g) => { g.reputation = G.clamp(g.reputation + 1, 0, 100); forAll((s) => { s.psych = G.clamp(s.psych + 1, 0, 100); }); return "志愿岗位受到学生欢迎。"; } },
+        { label: "暂不设立", desc: "维持现状", run: () => "志愿岗计划暂缓。" },
+      ],
+    },
+    {
+      id: "student_sleep", type: "student", weight: 3, title: "学生早睡倡议",
+      desc: "学生会发起早睡倡议。",
+      options: [
+        { label: "支持倡议", desc: "保障睡眠", run: () => { forAll((s) => { s.needs.sleep = G.clamp(s.needs.sleep + 6, 0, 100); }); return "学生作息更规律了。"; } },
+        { label: "不干预", desc: "顺其自然", run: () => "倡议效果有限。" },
+      ],
+    },
+    {
+      id: "rival_scholarship", type: "competition", weight: 3, title: "邻校奖学金",
+      desc: "邻校推出高额奖学金吸引尖子生。",
+      options: [
+        { label: "设立本校奖励", desc: "花费 5 万元", run: (g) => { g.money -= 5; g._recruitBoost = (g._recruitBoost || 0) + 0.05; return "本校奖励吸引了不少生源。"; } },
+        { label: "靠教学口碑", desc: "不跟风", run: () => "部分尖子生流向邻校。" },
+      ],
+    },
+    {
+      id: "rival_ranking", type: "competition", weight: 3, title: "联考排名",
+      desc: "区域联考排名公布，邻校表现突出。",
+      options: [
+        { label: "分析差距改进", desc: "提升教学", run: (g) => { g._teachBoost = (g._teachBoost || 0) + 0.02; return "学校针对薄弱环节加强了教学。"; } },
+        { label: "保持节奏", desc: "不比较", run: () => "学校按自身节奏发展。" },
+      ],
+    },
+    {
+      id: "earthquake2", type: "disaster", weight: 2, title: "余震",
+      desc: "周边地区发生余震，学校有轻微震感。",
+      options: [
+        { label: "组织疏散", desc: "保障安全", run: () => "学生有序疏散，无人受伤。" },
+        { label: "继续上课", desc: "不中断教学", run: () => { forAll((s) => { s.psych = G.clamp(s.psych - 2, 0, 100); }); return "部分学生因震感有些不安。"; } },
+      ],
+    },
+    {
+      id: "fog_day", type: "disaster", weight: 3, title: "大雾",
+      desc: "清晨大雾弥漫，能见度很低。",
+      options: [
+        { label: "推迟上学时间", desc: "保障安全", run: () => { forAll((s) => { s.health = G.clamp(s.health + 1, 0, 100); }); return "学校推迟了到校时间，学生安全到校。"; } },
+        { label: "正常上课", desc: "维持秩序", run: () => { forAll((s) => { if (Math.random() < 0.1) s.health = G.clamp(s.health - 2, 0, 100); }); return "部分学生路上受了些影响。"; } },
+      ],
+    },
+    {
+      id: "policy_reading", type: "policy", weight: 3, title: "阅读工程",
+      desc: "上级要求开展校园阅读工程。",
+      options: [
+        { label: "认真开展", desc: "花费 2 万元", run: (g) => { g.money -= 2; forAll((s) => { s.psych = G.clamp(s.psych + 1, 0, 100); }); return "阅读工程让校园书香更浓。"; } },
+        { label: "形式开展", desc: "应付检查", run: () => "阅读活动流于形式。" },
+      ],
+    },
+    {
+      id: "policy_lab", type: "policy", weight: 3, title: "实验教学要求",
+      desc: "上级要求加强实验教学。",
+      options: [
+        { label: "完善实验设备", desc: "花费 4 万元", run: (g) => { g.money -= 4; g._teachBoost = (g._teachBoost || 0) + 0.02; return "实验教学条件明显改善。"; } },
+        { label: "现有设备凑合", desc: "节省开支", run: () => "实验教学条件有限。" },
+      ],
+    },
+    {
+      id: "policy_mental", type: "policy", weight: 3, title: "心理健康要求",
+      desc: "上级要求学校配备专职心理教师。",
+      options: [
+        { label: "配备专职教师", desc: "增加支出", run: (g) => { g.money -= 3; forAll((s) => { s.psych = G.clamp(s.psych + 2, 0, 100); }); return "专职心理教师到岗，学生心理关注更到位。"; } },
+        { label: "由班主任兼顾", desc: "节省开支", run: () => "心理工作主要由班主任承担。" },
+      ],
+    },
+    {
+      id: "money_repair2", type: "money", weight: 3, title: "设备维修",
+      desc: "实验室部分设备损坏，需要维修。",
+      options: [
+        { label: "安排维修", desc: "花费 3 万元", run: (g) => { g.money -= 3; g._teachBoost = (g._teachBoost || 0) + 0.01; return "设备维修完成，实验课恢复正常。"; } },
+        { label: "暂缓维修", desc: "节省经费", run: () => "部分实验课受到影响。" },
+      ],
+    },
+    {
+      id: "money_water", type: "money", weight: 3, title: "水电费上涨",
+      desc: "学校水电费上涨，需要增加预算。",
+      options: [
+        { label: "节约用电", desc: "控制开支", run: (g) => { g._fiscalCut = (g._fiscalCut || 1) * 0.99; return "学校加强了用电管理。"; } },
+        { label: "申请补贴", desc: "可能成功", run: (g) => { if (Math.random() < 0.5) { g.money += 4; return "学校申请到了水电补贴。"; } return "申请未获批准。"; } },
+      ],
+    },
+    {
+      id: "alumni_book", type: "money", weight: 3, title: "校友捐书",
+      desc: "校友向学校捐赠一批图书。",
+      options: [
+        { label: "接受并上架", desc: "丰富馆藏", run: () => { addBuff("书香校园", 120, { psych: 1 }); return "校友捐赠的图书上架了。"; } },
+        { label: "简单收下", desc: "不宣传", run: () => "学校收下了这批书。" },
+      ],
+    },
+    {
+      id: "campus_clean", type: "campus", weight: 3, title: "校园大扫除",
+      desc: "学校计划组织一次全校大扫除。",
+      options: [
+        { label: "认真组织", desc: "美化环境", run: () => { forAll((s) => { s.psych = G.clamp(s.psych + 1, 0, 100); s.health = G.clamp(s.health + 1, 0, 100); }); return "校园焕然一新。"; } },
+        { label: "简单打扫", desc: "节省时间", run: () => "各班简单打扫了教室。" },
+      ],
+    },
+    {
+      id: "campus_safety2", type: "campus", weight: 3, title: "安全演练",
+      desc: "学校将组织一次消防疏散演练。",
+      options: [
+        { label: "认真组织", desc: "提升安全", run: () => "演练秩序井然。" },
+        { label: "简单进行", desc: "节省时间", run: () => "演练效果一般。" },
+      ],
+    },
+    {
+      id: "teacher_compete", type: "campus", weight: 3, title: "教师教学竞赛",
+      desc: "学校将举行教师教学竞赛。",
+      options: [
+        { label: "认真组织", desc: "提升教学", run: (g) => { g._teachBoost = (g._teachBoost || 0) + 0.02; return "竞赛促进了教师成长。"; } },
+        { label: "简单开展", desc: "不额外投入", run: () => "竞赛以教研组形式开展。" },
+      ],
+    },
+    {
       id: "teacher_weather", type: "campus", weight: 3, title: "教师值班",
       desc: "极端天气下需要教师值班保障安全。",
       options: [

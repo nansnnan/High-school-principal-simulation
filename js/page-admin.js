@@ -18,7 +18,7 @@
         const cap = def.cap[lv] || 0;
         const nextCap = canUp ? def.cap[nextLv] : cap;
         return `<div class="card" style="margin-bottom:12px">
-          <h2><span style="font-size:18px">${def.icon}</span> ${def.name} <span class="r">等级 ${lv} / ${def.max}</span></h2>
+          <h2><span class="fac-ico">${(G.FACILITY_ICONS && G.FACILITY_ICONS[key]) || ""}</span> ${def.name} <span class="r">等级 ${lv} / ${def.max}</span></h2>
           <div class="hint" style="margin-bottom:8px">${def.desc}</div>
           <div class="kv"><span class="k">当前容量</span><span class="v">${cap || "未建设"}</span></div>
           <div class="kv"><span class="k">效果</span><span class="v">${def.effect}</span></div>
@@ -1056,6 +1056,14 @@
 
   // ---------- 关于 ----------
   G.UPDATES = [
+    {
+      v: "1.0.37",
+      date: "本次更新",
+      items: [
+        "主菜单、设施、事件等图标全部改用 SVG 线性图标绘制，替代原来的文字图标，显示更统一美观",
+        "按规则扩充模板：新增 30 条学生行为、20 个随机事件、10 条舆论事件（4 条心理含 1 条严重 + 6 条其他）",
+      ],
+    },
     {
       v: "1.0.36",
       date: "本次更新",

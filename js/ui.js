@@ -90,9 +90,9 @@
     G._evtOpen = true;
     const wasPaused = G.game.time.paused;
     G.game.time.paused = true;
-    const icons = { campus: "校", money: "财", student: "生", competition: "竞", disaster: "灾", policy: "令" };
+    const icons = G.EVENT_ICONS || {};
     const html = `
-      <div class="event-icon">${icons[ev.type] || "事"}</div>
+      <div class="event-icon">${icons[ev.type] || icons.default || ""}</div>
       <div class="event-desc">${G.esc(ev.desc)}</div>
       <div class="event-opts"></div>`;
     const m = G.modal({
@@ -288,24 +288,24 @@ ${eraText}。若处理不当，学校声誉将受到严重影响。</div>
 
   // ---------- 导航 ----------
   const NAV = [
-    { k: "dashboard", n: "总览", i: "总" },
-    { k: "map", n: "地图", i: "图" },
-    { k: "notice", n: "公告", i: "告" },
-    { k: "weather", n: "天气", i: "天" },
-    { k: "school", n: "校园", i: "校" },
-    { k: "campus", n: "活动", i: "活" },
-    { k: "students", n: "学生", i: "生" },
-    { k: "needs", n: "需求", i: "需" },
-    { k: "teachers", n: "教师", i: "师" },
-    { k: "logistics", n: "后勤", i: "勤" },
-    { k: "leaders", n: "领导", i: "领" },
+    { k: "dashboard", n: "总览", i: "dashboard" },
+    { k: "map", n: "地图", i: "map" },
+    { k: "notice", n: "公告", i: "notice" },
+    { k: "weather", n: "天气", i: "weather" },
+    { k: "school", n: "校园", i: "school" },
+    { k: "campus", n: "活动", i: "activity" },
+    { k: "students", n: "学生", i: "students" },
+    { k: "needs", n: "需求", i: "needs" },
+    { k: "teachers", n: "教师", i: "teachers" },
+    { k: "logistics", n: "后勤", i: "logistics" },
+    { k: "leaders", n: "领导", i: "leaders" },
     { k: "sep" },
-    { k: "recruit", n: "招生", i: "招" },
-    { k: "gaokao", n: "高考", i: "考" },
-    { k: "facilities", n: "设施", i: "建" },
-    { k: "plan", n: "教学", i: "课" },
-    { k: "events", n: "事件", i: "事" },
-    { k: "about", n: "关于", i: "关" },
+    { k: "recruit", n: "招生", i: "recruit" },
+    { k: "gaokao", n: "高考", i: "gaokao" },
+    { k: "facilities", n: "设施", i: "facilities" },
+    { k: "plan", n: "教学", i: "plan" },
+    { k: "events", n: "事件", i: "events" },
+    { k: "about", n: "关于", i: "about" },
   ];
   G.NAV = NAV;
 
@@ -318,7 +318,7 @@ ${eraText}。若处理不当，学校声誉将受到严重影响。</div>
         continue;
       }
       const d = G.el("div", "nav-item" + (G.page === it.k ? " active" : ""));
-      d.innerHTML = `<span class="ico">${it.i}</span><span>${it.n}</span>`;
+      d.innerHTML = `<span class="ico">${(G.ICONS && G.ICONS[it.i]) || G.ICONS.default}</span><span>${it.n}</span>`;
       d.onclick = () => G.nav(it.k);
       nav.appendChild(d);
     }
