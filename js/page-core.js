@@ -63,7 +63,7 @@
   };
 
   G.updateFeed = function () {
-    const el = document.getElementById("avatar-feed");
+    const el = document.getElementById("student-feed");
     if (!el) {
       if (G._feedTimer) { clearInterval(G._feedTimer); G._feedTimer = null; }
       return;
@@ -165,6 +165,12 @@
       })()}
 
       <div class="card">
+        <h2>学生动态 <span class="r">实时</span></h2>
+        <div class="hint" style="margin-bottom:8px">按游戏时间实时滚动，展示学生在课堂、课间、食堂、宿舍等场景的行为。</div>
+        <div class="feed-list" id="student-feed"></div>
+      </div>
+
+      <div class="card">
         <h2>快速操作</h2>
         <div class="btn-row">
           <button class="btn ghost" data-act="go" data-page="students">学生名单</button>
@@ -176,6 +182,11 @@
         </div>
       </div>`;
     },
+  };
+
+  G.pages.dashboard.afterRender = function () {
+    G.updateFeed();
+    if (!G._feedTimer) G._feedTimer = setInterval(G.updateFeed, 1500);
   };
 
   G.actions.go = function (el) {
@@ -281,10 +292,7 @@
           <div class="hint" style="margin-bottom:10px">校服随季节与地区变化：夏季短袖＋短裤/裙，秋季长袖＋长裤，北方、西北与青藏冬季为棉服＋长裤。每年进入季节时会随机选用一张照片，直到季节结束。</div>
           ${pick ? `<img src="${pick.src}" alt="学生形象" style="width:100%;display:block;border-radius:10px;box-shadow:0 2px 8px rgba(120,90,50,.15)">` : `<div class="empty">暂无该季节的学生形象图片</div>`}
         </div>
-        <div class="card" style="position:sticky;bottom:0;z-index:5">
-          <h2>学生动态 <span class="r">实时</span></h2>
-          <div class="feed-list" id="avatar-feed" style="max-height:200px"></div>
-        </div>`;
+`;
     },
     renderList() {
       const g = G.game;
@@ -377,16 +385,6 @@
           </div>
         </div>`;
     },
-  };
-
-  G.pages.students.afterRender = function (view) {
-    if (G._stuTab !== "avatar") return;
-    G.updateFeed();
-    if (G._avatarTimer) clearInterval(G._avatarTimer);
-    G._avatarTimer = setInterval(() => {
-      if (!document.getElementById("avatar-feed")) { clearInterval(G._avatarTimer); G._avatarTimer = null; return; }
-      G.updateFeed();
-    }, 1500);
   };
 
   G.actions.stuTab = function (el) { G._stuTab = el.dataset.t; G.refreshView(); };
