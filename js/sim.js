@@ -389,6 +389,11 @@
       }
     }
 
+    // 每日确定当天广播歌单（早上 8 点生效显示）
+    if (g.radio) {
+      g.radio.today = (g.radio.next || []).map((x) => ({ ...x }));
+    }
+
     // 校园活动（广播、艺术节、运动会）
     if (G.campusDaily) G.campusDaily(day);
 

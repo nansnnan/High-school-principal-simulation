@@ -83,7 +83,13 @@
       }
       const staffNames = G.radioStaffNames();
       const classes = classesOf();
-      const songs = (g.radio.playlist || []).filter((s) => s.day === g.time.day);
+      const today = g.radio.today || [];
+      const next = g.radio.next || [];
+      const t = G.dateFromDay(g.time.day);
+      const nowMin = g.time.minute;
+      const bw = G.breakWindow("下午大课间");
+      const canEdit = nowMin >= (bw ? bw.end : 960) || nowMin < 480;
+      const songs = next;
       const w = G.musicWindow();
       return `
         <div class="card">
@@ -97,9 +103,11 @@
           </div>
         </div>
         <div class="card">
-          <h2>今日点歌 <span class="r">${songs.length} 首</span></h2>
-          <div class="hint" style="margin-bottom:8px">音乐在下午大课间前一节课下课后 2 分钟开始播放，每首之间间隔 3 秒，上课前 2 分钟未播完将截断。</div>
+          <h2>明日歌单（编辑中） <span class="r">${songs.length} 首</span></h2>
+          <div class="hint" style="margin-bottom:8px">下午大课间结束后至次日早上 8 点是编辑时间；早上 8 点歌单会显示在大屏，并播放至下午大课间结束。若不编写则明天没有音乐，不做改动则沿用当前歌单。</div>
+          <div class="hint" style="margin-bottom:8px;color:${canEdit ? "var(--green)" : "var(--orange)"}">${canEdit ? "当前可以编辑明日歌单" : "当前不在编辑时间，仍可修改，但将在下一个早上 8 点生效"}</div>
           <button class="btn ghost sm" data-act="songAdd">点一首歌</button>
+          <div class="mini" style="margin-top:12px">今日正在播放的歌单（${today.length} 首）：${today.length ? today.map(x => `《${G.esc(x.song)}》`).join("、") : "无音乐"}</div>
           <div class="tbl-wrap" style="margin-top:10px"><table class="tbl">
             <thead><tr><th>#</th><th>歌曲</th><th>点歌人</th><th>时长</th><th></th></tr></thead>
             <tbody>${songs.length ? songs.map((s, i) => `<tr>
@@ -292,7 +300,7 @@
   // ---------- 广播动作 ----------
   G.actions.radioHire = function () { G.hireRadioStaff(); };
   G.actions.songDel = function (el) {
-    G.game.radio.playlist = G.game.radio.playlist.filter(s => s.id !== el.dataset.id);
+    G.game.radio.next = (G.game.radio.next || []).filter(s => s.id !== el.dataset.id);
     G.refreshView();
   };
   G.actions.songAdd = function () {

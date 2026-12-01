@@ -40,6 +40,15 @@
         push("notice", "停", "极端天气停课", `受${w.n}影响，今日全天停课，极端天气过后恢复上课。`, true);
       }
     }
+    // 今日广播歌单：早上 8 点至下午大课间结束
+    const mw = G.musicWindow ? G.musicWindow() : null;
+    const bw = G.breakWindow ? G.breakWindow("下午大课间") : null;
+    const nowMin = (G.game && G.game.time) ? G.game.time.minute : 0;
+    if (g.radio && g.radio.today && g.radio.today.length && nowMin >= 480 && bw && nowMin <= bw.end) {
+      const songs = g.radio.today;
+      const list = songs.map((s, i) => `${i + 1}.《${s.song}》（${s.name}）`).join("；");
+      push("radio", "歌", "今日广播歌单", list);
+    }
 
     if (G.isNightBeforeRest(day)) {
       const tm = G.dateFromDay(day + 1);
@@ -86,7 +95,7 @@
     }
     // 今日广播
     if (t.y >= 2005 && g.radio.staff.length) {
-      const songs = (g.radio.playlist || []).filter((s) => s.day === day);
+      const songs = (g.radio.today || []);
       if (songs.length) push("radio", "歌", "校园广播", `下午大课间将播放 ${songs.length} 首歌曲。`);
       push("radio", "播", "广播站播音", "上午大课间由广播站播报校园新闻与通知。");
     }
@@ -132,10 +141,9 @@
 
   G.addSong = function (song, cls, studentId, durSec) {
     const g = G.game;
-    const today = g.time.day;
-    g.radio.playlist = g.radio.playlist || [];
-    g.radio.playlist.push({ id: G.uid("song"), day: today, song, cls, name: studentId, dur: Math.max(10, durSec) });
-    G.toast("已加入今日点歌单");
+    g.radio.next = g.radio.next || [];
+    g.radio.next.push({ id: G.uid("song"), song, cls, name: studentId, dur: Math.max(10, durSec) });
+    G.toast("已加入明日歌单");
     G.refreshView();
   };
 
@@ -148,7 +156,7 @@
     if (minute < w.start || minute >= w.end) return null;
     const t = G.dateFromDay(day);
     if (G.isRestDay(day) || G.isEpidemicStop(day)) return null;
-    const songs = (g.radio.playlist || []).filter((s) => s.day === day);
+    const songs = (g.radio.today || []);
     if (!songs.length) return null;
     let pos = (minute - w.start) * 60;
     for (let i = 0; i < songs.length; i++) {
@@ -389,9 +397,6 @@
       if (day === startDay - 30) G.sportsSignup(t.y);
       if (day === startDay) G.holdSportsMeet(t.y);
     }
-    // 清理过期点歌
-    if (g.radio.playlist && g.radio.playlist.length) {
-      g.radio.playlist = g.radio.playlist.filter((s) => day - s.day <= 2);
-    }
+
   };
 })();

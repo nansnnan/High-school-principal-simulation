@@ -3,7 +3,7 @@
   const G = window.G;
   const SAVE_KEY = "principal_sim_save_v1";
   G.SAVE_KEY = SAVE_KEY;
-  G.VERSION = "1.0.38";
+  G.VERSION = "1.0.39";
 
   G.newGame = function (opts) {
     // opts: {province, city, county, provCode, cityCode, countyCode, name, usePrefix}
@@ -39,7 +39,7 @@
       history: { college: [], rank: [], finance: [], reputation: [] },
       policies: G.defaultPolicies(),
       recruit: null, // 当年招生候选
-      radio: { staff: [], playlist: [], lastHire: null },
+      radio: { staff: [], today: [], next: [], lastHire: null },
       feed: [],
       shameIds: [],
       publicOpinions: [],
@@ -203,7 +203,13 @@
         g.policies.classesPerDayGrades = { 1: dflt, 2: dflt, 3: dflt };
       }
       if (!g.policies.sportsMeet) g.policies.sportsMeet = { enabled: true, sm: 10, sd: 15, sh: 8, days: 2, events: [], signups: null, results: null, awardedYear: null };
-      if (!g.radio) g.radio = { staff: [], playlist: [], lastHire: null };
+      if (!g.radio) g.radio = { staff: [], today: [], next: [], lastHire: null };
+      if (g.radio && !g.radio.today) {
+        const d = g.time ? g.time.day : 0;
+        g.radio.today = (g.radio.playlist || []).filter((x) => x.day === d);
+        g.radio.next = [];
+        delete g.radio.playlist;
+      }
       if (!g.feed) g.feed = [];
       if (!g.shameIds) g.shameIds = [];
       if (!g.publicOpinions) g.publicOpinions = [];
