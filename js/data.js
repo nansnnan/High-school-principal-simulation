@@ -320,6 +320,7 @@
     { k: "phone", n: "携带手机", text: "携带手机等智能设备进入校园", penalty: 20, weight: 6, confiscate: "物品没收至本学期结束" },
     { k: "cards", n: "携带娱乐品", text: "携带扑克牌等影响学习效率的娱乐物品", penalty: 25, weight: 5, confiscate: "物品没收，永不归还" },
     { k: "cigarette", n: "携带违禁品", text: "携带香烟、化妆品等严重影响学习的物品", penalty: 30, weight: 4, confiscate: "物品没收，永不归还" },
+    { k: "puppyLove", n: "早恋", text: "与同学早恋", penalty: 30, weight: 5, both: true },
     { k: "cheat", n: "考试作弊", text: "考试作弊", penalty: 30, weight: 5, cheat: true },
     { k: "argue", n: "顶撞老师", text: "在课堂上与老师发生争执", penalty: 50, weight: 3, callParent: true },
     { k: "fight", n: "同学冲突", text: "与其他同学吵架或动手", penalty: 70, weight: 2, callParent: true, both: true },

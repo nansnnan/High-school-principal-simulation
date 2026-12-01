@@ -1306,6 +1306,20 @@
       s.expelAt = day + (rule.immediateExpel ? 0 : 7);
     }
     s.psych = G.clamp(s.psych - Math.min(20, rule.penalty * 0.3 + 3), 0, 100);
+    // 双方违规（如早恋、同学冲突）：另一名学生同样扣分
+    if (rule.both) {
+      const others = g.students.filter((x) => x.id !== s.id && x.status === "在读" && x.cls === s.cls);
+      if (others.length) {
+        const o = others[Math.floor(Math.random() * others.length)];
+        o.behaviorScore = Math.max(0, (o.behaviorScore || 100) - rule.penalty);
+        o.records = o.records || [];
+        o.records.push({ day, k: rule.k, n: rule.n, text: rule.text, delta: -rule.penalty });
+        o.psych = G.clamp(o.psych - Math.min(20, rule.penalty * 0.3 + 3), 0, 100);
+        if (o.behaviorScore <= 0) o.expelAt = day + 7;
+        const ol = G.disciplineLabel(o.behaviorScore);
+        g.announcements.unshift({ day, t: "违规公示", c: `${o.name}（${o.cls || "—"} 班）${rule.text}（与他人），扣 ${rule.penalty} 分${ol ? `，当前${ol.n}` : ""}。`, showDays: 7, violation: true });
+      }
+    }
     const label = G.disciplineLabel(s.behaviorScore);
     g.announcements = g.announcements || [];
     g.announcements.unshift({
