@@ -331,3 +331,23 @@ canvas.chart { display: block; max-width: 100%; }
 .event-icon svg { width: 26px; height: 26px; display: block; }
 .fac-ico { display: inline-flex; width: 20px; height: 20px; vertical-align: -4px; color: var(--accent2); }
 .fac-ico svg { width: 20px; height: 20px; display: block; }
+
+.screen-item .ic { display: inline-flex; width: 16px; height: 16px; vertical-align: -3px; }
+.screen-item .ic svg { width: 16px; height: 16px; display: block; }
+.bulletin .paper .pt .p-ic { display: inline-flex; width: 14px; height: 14px; vertical-align: -2px; color: #7a5a2e; }
+.bulletin .paper .pt .p-ic svg { width: 14px; height: 14px; display: block; }
+
+/* 成就 */
+#ach-toast-root { position: fixed; right: 16px; bottom: 16px; z-index: 150; display: flex; flex-direction: column; gap: 8px; align-items: flex-end; pointer-events: none; }
+.ach-toast { display: flex; gap: 10px; align-items: flex-start; min-width: 240px; max-width: 320px; padding: 12px 14px; border-radius: 12px; border: 1px solid; box-shadow: 0 8px 22px rgba(120,90,50,.25); opacity: 0; transform: translateY(10px); transition: opacity .3s, transform .3s; }
+.ach-toast.show { opacity: 1; transform: translateY(0); }
+.ach-toast .ach-ic { width: 22px; height: 22px; flex: 0 0 22px; color: var(--gold); }
+.ach-toast .ach-ic svg { width: 22px; height: 22px; display: block; }
+.ach-toast .ach-name { font-size: 13px; font-weight: 700; }
+.ach-toast .ach-desc { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+.ach-card { border: 1px solid; border-radius: 10px; padding: 10px 12px; }
+.ach-card-name { font-size: 13px; font-weight: 700; display: flex; align-items: center; gap: 6px; }
+.ach-card-name svg { width: 16px; height: 16px; }
+.ach-card-desc { font-size: 11.5px; color: var(--muted); margin-top: 4px; }
+.ach-card:not(.owned) { opacity: .7; }
+@media (max-width: 760px) { #ach-toast-root { bottom: 80px; right: 10px; } }

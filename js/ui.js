@@ -161,6 +161,7 @@ ${eraText}。若处理不当，学校声誉将受到严重影响。</div>
                 const cost = Math.round(op.immediate * 0.15);
                 G.game.reputation = G.clamp(G.game.reputation - cost, 0, 100);
                 G.addLog(`学校设法压制「${op.title}」的热度，舆论迅速降温`, "success");
+                if (G.game.stats) G.game.stats.suppressSuccess = (G.game.stats.suppressSuccess || 0) + 1;
               } else {
                 op.dailyLoss = Math.round(op.dailyLoss * 1.8 * 10) / 10;
                 op.days += 3;
@@ -223,6 +224,45 @@ ${eraText}。若处理不当，学校声誉将受到严重影响。</div>
         });
       },
     });
+  };
+
+  // ---------- 成就 ----------
+  G.showAchToast = function (a) {
+    const root = document.getElementById("ach-toast-root");
+    if (!root) return;
+    const t = G.TIER_INFO[a.tier];
+    const el = document.createElement("div");
+    el.className = "ach-toast";
+    el.style.background = t.bg;
+    el.style.borderColor = t.border;
+    el.innerHTML = `<div class="ach-ic">${G.ICONS.merit}</div><div><div class="ach-name" style="color:${t.color}">成就达成 · ${G.esc(a.name)}</div><div class="ach-desc">${G.esc(a.desc)}</div></div>`;
+    root.appendChild(el);
+    requestAnimationFrame(() => setTimeout(() => el.classList.add("show"), 20));
+    setTimeout(() => {
+      el.classList.remove("show");
+      setTimeout(() => el.remove(), 350);
+    }, 3000);
+  };
+
+  G.showAchievements = function () {
+    const g = G.game;
+    const groups = ["common", "rare", "epic"];
+    const html = groups.map((k) => {
+      const info = G.TIER_INFO[k];
+      const list = G.ACHIEVEMENTS.filter((a) => a.tier === k);
+      const got = list.filter((a) => g.achievements[a.id]).length;
+      return `<div style="margin-bottom:16px">
+        <div class="row between" style="margin-bottom:8px"><b style="color:${info.color}">${info.n}成就</b><span class="mini">${got}/${list.length}</span></div>
+        <div class="grid g2">${list.map((a) => {
+          const owned = !!g.achievements[a.id];
+          return `<div class="ach-card ${owned ? "owned" : ""}" style="background:${owned ? info.bg : "#f3f0e8"};border-color:${owned ? info.border : "#ddd3bd"}">
+            <div class="ach-card-name" style="color:${owned ? info.color : "#9a9282"}">${owned ? G.ICONS.merit : G.ICONS.default} ${G.esc(a.name)}</div>
+            <div class="ach-card-desc">${G.esc(a.desc)}</div>
+          </div>`;
+        }).join("")}</div>
+      </div>`;
+    }).join("");
+    G.modal({ title: "成就", wide: true, html, buttons: [{ label: "关闭", cls: "ghost" }] });
   };
 
   // ---------- 顶栏 ----------

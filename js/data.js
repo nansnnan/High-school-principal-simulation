@@ -319,6 +319,18 @@
     { k: "dorm_water", n: "宿舍热水", title: "住宿生反映热水供应不足", desc: "住宿生在网上反映宿舍热水供应不足，冬天洗澡成问题。", base: 25 },
     { k: "sports_hurt6", n: "运动受伤", title: "学生在体育活动中受伤", desc: "一名学生在体育活动中受伤，家长质疑学校安全防护不足。", base: 26 },
     { k: "exam_copy", n: "抄袭传闻", title: "网传考试存在抄袭", desc: "有网友爆料考试中存在抄袭现象，质疑考试公平。", base: 28 },
+    // —— 本轮扩充：4 条学生心理类（含 1 条严重） ——
+    { k: "psy_worldweary", n: "厌世言论", title: "网传学生发表厌世言论", desc: "有学生在网络上发表厌世言论，被同学截图传播，引发担忧。", base: 33, requiresLowPsy: true },
+    { k: "psy_selfhurt2", n: "自我伤害", title: "网传学生出现自我伤害行为", desc: "有学生被发现身上有伤痕，消息传开后网友指责学校失察。", base: 42, requiresLowPsy: true },
+    { k: "psy_absent", n: "长期缺课", title: "网传有学生长期不到校", desc: "有家长反映部分学生长期不到校，学校未有效干预。", base: 31, requiresLowPsy: true },
+    { k: "major_tragedy3", n: "重大事件", title: "学生在校发生意外不幸离世", desc: "一名学生因长期心理压力在校发生意外，经抢救无效不幸离世。家长到校追责，事件迅速引爆网络。", base: 100, major: true, requiresLowPsy: true },
+    // —— 本轮扩充：6 条其他类 ——
+    { k: "canteen_quality", n: "饭菜质量", title: "家长吐槽食堂饭菜质量", desc: "家长在网上晒出食堂饭菜照片，吐槽质量差、分量少。", base: 24 },
+    { k: "teacher_attitude", n: "教师态度", title: "网传教师态度恶劣", desc: "有学生反映个别教师态度恶劣，相关聊天记录流出。", base: 27 },
+    { k: "fee_notice", n: "收费通知", title: "收费通知引发质疑", desc: "学校一份收费通知在网上流传，家长质疑收费依据。", base: 25 },
+    { k: "dorm_clean", n: "宿舍卫生", title: "宿舍卫生问题被曝光", desc: "有学生拍下宿舍卫生状况差的照片，引发家长不满。", base: 23 },
+    { k: "sports_safety", n: "运动安全", title: "学生运动受伤引质疑", desc: "学生在体育活动中受伤，家长在网络上质疑学校安全措施。", base: 26 },
+    { k: "exam_pressure2", n: "考试压力", title: "网传考试压力过大", desc: "有网友爆料学生因考试压力过大出现身体不适，引发讨论。", base: 25 },
   ];
 
 

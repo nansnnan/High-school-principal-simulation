@@ -297,6 +297,7 @@
     g.history.reputation.push({ year, rep: Math.round(g.reputation) });
 
     G.buildRanking(year);
+    if (G.checkAchievements) G.checkAchievements();
     G.addLog(`${year}年高考放榜：参考${total}人，一本${result.ben1}人，本科${result.ben2}人，985录取${result.top985}人`, "success");
     return result;
   };

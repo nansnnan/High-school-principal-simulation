@@ -25,7 +25,7 @@
             <b>${G.esc(G.game.cfg.name)} · 校园信息屏</b>
             <span>${G.fmtDate(day)} ${G.fmtClock(G.game.time.minute)}</span>
           </div>
-          ${screenItems.length ? screenItems.map(n => `<div class="screen-item ${n.urgent ? "urgent" : ""}"><span class="ic">${n.icon}</span>${G.esc(n.title)}：${G.esc(n.text)}</div>`).join("") : `<div class="screen-empty">暂无通知，校园一切正常</div>`}
+          ${screenItems.length ? screenItems.map(n => `<div class="screen-item ${n.urgent ? "urgent" : ""}"><span class="ic">${G.noticeIcon(n.icon)}</span>${G.esc(n.title)}：${G.esc(n.text)}</div>`).join("") : `<div class="screen-empty">暂无通知，校园一切正常</div>`}
         </div>
         ${(() => {
           const ops = (G.game.publicOpinions || []).filter(o => !o.finished);
@@ -50,7 +50,7 @@
         <div class="bulletin">
           <h3>学校公告栏</h3>
           ${notices.length ? notices.map(n => `<div class="paper">
-            <div class="pt">${n.icon} ${G.esc(n.title)}</div>
+            <div class="pt"><span class="p-ic">${G.noticeIcon(n.icon)}</span> ${G.esc(n.title)}</div>
             <div class="pd">${G.esc(n.text)}</div>
             <div class="pmeta">${t.y}年${t.m}月${t.d}日 · 教务处</div>
           </div>`).join("") : `<div class="paper"><div class="pd">今日暂无公告。</div></div>`}

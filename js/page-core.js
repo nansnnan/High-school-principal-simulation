@@ -171,6 +171,15 @@
       </div>
 
       <div class="card">
+        <h2>成就 <span class="r">${Object.keys(g.achievements || {}).length} / ${G.ACHIEVEMENTS.length}</span></h2>
+        <div class="bar y"><i style="width:${Math.round(Object.keys(g.achievements || {}).length / G.ACHIEVEMENTS.length * 100)}%"></i></div>
+        <div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap">
+          ${G.ACHIEVEMENTS.filter((a) => (g.achievements || {})[a.id]).slice(-3).reverse().map((a) => `<span class="pill ${a.tier === "epic" ? "purple" : a.tier === "rare" ? "blue" : "gold"}">${G.esc(a.name)}</span>`).join("") || `<span class="hint">还没有解锁成就</span>`}
+        </div>
+        <div class="btn-row" style="margin-top:10px"><button class="btn ghost sm" data-act="openAch">查看全部成就</button></div>
+      </div>
+
+      <div class="card">
         <h2>快速操作</h2>
         <div class="btn-row">
           <button class="btn ghost" data-act="go" data-page="students">学生名单</button>
@@ -189,6 +198,7 @@
     if (!G._feedTimer) G._feedTimer = setInterval(G.updateFeed, 1500);
   };
 
+  G.actions.openAch = function () { G.showAchievements(); };
   G.actions.go = function (el) {
     G.nav(el.dataset.page);
   };

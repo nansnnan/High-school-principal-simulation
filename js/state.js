@@ -3,7 +3,7 @@
   const G = window.G;
   const SAVE_KEY = "principal_sim_save_v1";
   G.SAVE_KEY = SAVE_KEY;
-  G.VERSION = "1.0.39";
+  G.VERSION = "1.0.40";
 
   G.newGame = function (opts) {
     // opts: {province, city, county, provCode, cityCode, countyCode, name, usePrefix}
@@ -41,6 +41,7 @@
       recruit: null, // 当年招生候选
       radio: { staff: [], today: [], next: [], lastHire: null },
       feed: [],
+      achievements: {},
       shameIds: [],
       publicOpinions: [],
       sportsRecords: {},
@@ -211,6 +212,7 @@
         delete g.radio.playlist;
       }
       if (!g.feed) g.feed = [];
+      if (!g.achievements) g.achievements = {};
       if (!g.shameIds) g.shameIds = [];
       if (!g.publicOpinions) g.publicOpinions = [];
       for (const st of (g.students || [])) {

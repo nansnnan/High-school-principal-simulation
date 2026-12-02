@@ -156,6 +156,7 @@
         stu.status = "在读";
         stu.depressLock = false;
         stu.notes.push({ y: ctx.year, m: ctx.month, t: "复学" });
+        if (G.game.stats) G.game.stats.recoveries = (G.game.stats.recoveries || 0) + 1;
         G.addLog(`${stu.name} 恢复健康，办理复学`, "info");
       }
       return;
