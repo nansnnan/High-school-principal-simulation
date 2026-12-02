@@ -222,11 +222,13 @@
     if (!stu.needs) stu.needs = { food: 80, sleep: 80, rest: 80, toilet: 80 };
     if (stu.needs.toilet == null) stu.needs.toilet = 80;
     const fac = (G.game && G.game.facilities) || {};
+    const lv = (k) => fac[k] || 0;
     const nd = stu.needs;
-    nd.food = G.clamp(nd.food - 16 + (fac.canteen || 0) * 9, 0, 100);
-    nd.sleep = G.clamp(nd.sleep - 16 + (stu.boarding ? (fac.dorm || 0) * 9 : 16), 0, 100);
-    nd.rest = G.clamp(nd.rest - 12 + (fac.gym || 0) * 4 + (fac.psych || 0) * 2 + ctx.activityBoost * 2, 0, 100);
-    nd.toilet = G.clamp(nd.toilet - 30 + (fac.classroom || 0) * 8, 0, 100);
+    // 设施等级决定供应「质量」：初级设施供应很少，需升级才能维持需求
+    nd.food = G.clamp(nd.food - 18 + lv("canteen") * 3.6, 0, 100);
+    nd.sleep = G.clamp(nd.sleep - 18 + (stu.boarding ? lv("dorm") * 3.6 : 18), 0, 100);
+    nd.rest = G.clamp(nd.rest - 14 + lv("gym") * 2.4 + lv("psych") * 1.2 + ctx.activityBoost * 2, 0, 100);
+    nd.toilet = G.clamp(nd.toilet - 28 + lv("classroom") * 5.6, 0, 100);
     let unmet = 0;
     const missing = [];
     if (nd.food < 20) { unmet++; missing.push("饮食"); }

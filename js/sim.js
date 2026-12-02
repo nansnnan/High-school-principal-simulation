@@ -1608,6 +1608,8 @@
     if (!active.length) return;
     const day = g.time.day, minute = g.time.minute;
     const p = G.currentPeriod(day, minute);
+    // 深夜（0 点后至 6 点）不产生任何行为动态
+    if (p.k === "night" && minute < 1350) return;
     let s = active[Math.floor(Math.random() * active.length)];
     const scoreNorm = G.clamp(((s.total || 0) - 300) / 350, 0, 1);
 
@@ -1729,6 +1731,7 @@
     const person = G.personalityOf(s);
     let text = "";
     let type = FEED_TYPE[p.k] || "life";
+    let dir = null;
     const rand = Math.random();
 
     // 特殊状态优先
@@ -1742,6 +1745,7 @@
       s = sad[Math.floor(Math.random() * sad.length)];
       text = `${s.name}情绪低落，一个人坐在角落里`;
       type = "mind";
+      dir = "down";
     } else if (s.needs && (s.needs.food < 25 || s.needs.sleep < 25 || s.needs.rest < 25) && Math.random() < 0.45) {
       // 生理需求未满足
       if (s.needs.food < 25) { text = `${s.name}饿得肚子咕咕叫，趴在桌上没力气`; type = "health"; }
@@ -1757,6 +1761,7 @@
       const pool = neg ? FEED_TEMPLATES.mentalNeg : FEED_TEMPLATES.mentalPos;
       text = pick(pool)(s.name, s);
       type = "mind";
+      dir = neg ? "down" : "up";
     } else if (rand < 0.62) {
       // 性格专属行为
       const pool = (G.PERSON_FEED[s.personality] || []);
@@ -1792,7 +1797,7 @@
       }
     }
 
-    const eff = G.applyFeedEffect(s, type, day, text);
+    const eff = G.applyFeedEffect(s, type, day, text, dir);
     if (eff) text += `（${eff.label}）`;
     g.feed = g.feed || [];
     g.feed.unshift({ day, minute, name: s.name, text, type });
@@ -1800,12 +1805,12 @@
   };
 
   // 单条行为带来的即时影响（每名学生每天最多 3 次）
-  G.applyFeedEffect = function (s, type, day, text) {
+  G.applyFeedEffect = function (s, type, day, text, dir) {
     if (!s.feedEff || s.feedEff.day !== day) s.feedEff = { day, n: 0 };
     if (s.feedEff.n >= 3) return null;
     s.feedEff.n++;
     const t = text || "";
-    const negWords = /饿|困|累|疼|不适|感冒|鼻血|没力气|干涩|难受|不舒服|咳嗽|头晕|失眠|睡不着|低落|孤单|哭|焦虑|迷茫|烦|失望|发慌|难过|委屈|后悔|害怕|心酸|被孤立|抹眼泪|发呆|删掉|关掉|躲/;
+    const negWords = /饿|困|累|疼|不适|感冒|鼻血|没力气|干涩|难受|不舒服|咳嗽|头晕|失眠|睡不着|低落|孤单|哭|焦虑|迷茫|烦|失望|发慌|难过|委屈|后悔|害怕|心酸|被孤立|抹眼泪|发呆|删掉|关掉|躲|提不起|没精神|麻木|厌学|烦躁|心慌|不安|压抑|沉默|叹气|疏远|空洞|发木|心累|懊悔|红了眼|酸|冰冷|烦躁|灰暗/;
     if (type === "study") {
       const subs = s.subj || G.CORE3;
       const sub = subs[Math.floor(Math.random() * subs.length)];
@@ -1814,7 +1819,7 @@
       return { label: `${sub} +0.1` };
     }
     if (type === "mind") {
-      const up = !negWords.test(t);
+      const up = dir === "up" ? true : dir === "down" ? false : !negWords.test(t);
       s.psych = G.clamp(s.psych + (up ? 0.6 : -0.6), 0, 100);
       return { label: `心理 ${up ? "+0.6" : "-0.6"}` };
     }
@@ -1840,7 +1845,7 @@
       return { label: "健康 +0.3" };
     }
     if (type === "life") {
-      const up = !negWords.test(t);
+      const up = dir === "up" ? true : dir === "down" ? false : !negWords.test(t);
       s.psych = G.clamp(s.psych + (up ? 0.3 : -0.3), 0, 100);
       return { label: `心理 ${up ? "+0.3" : "-0.3"}` };
     }
@@ -1851,32 +1856,33 @@
   G.advanceMinutes = function (mins) {
     const g = G.game;
     if (!g) return;
-    // 学生动态流：每约 15 游戏分钟产生一条
-    G._feedAcc = (G._feedAcc || 0) + mins;
-    if (G._feedAcc >= 15) {
-      let n = Math.floor(G._feedAcc / 15);
-      G._feedAcc -= n * 15;
-      if (n > 4) n = 4;
-      for (let i = 0; i < n; i++) G.pushStudentFeed();
-    }
     const t = g.time;
     t.acc = (t.acc || 0) + mins;
     let whole = Math.floor(t.acc);
     t.acc -= whole;
     let guard = 0;
+    let feeds = 0;
     while (whole > 0 && guard < 4000) {
       guard++;
+      // 以 15 分钟为步长推进，保证行为消息的时间与所处时段一致
+      const step = Math.min(15, whole);
+      whole -= step;
       const remain = DAY_MIN - t.minute;
-      if (whole >= remain) {
-        whole -= remain;
+      if (step >= remain) {
+        const rest = step - remain;
         t.minute = 0;
         t.minuteFloat = 0;
         t.day++;
         G.onNewDay(t.day);
         if (t.day > G.dayFromDate(2050, 6, 30)) { t.day = G.dayFromDate(2050, 6, 30); g.time.paused = true; G.onGameEnd(); break; }
+        t.minute = Math.min(DAY_MIN - 1, rest);
       } else {
-        t.minute += whole;
-        whole = 0;
+        t.minute += step;
+      }
+      // 每个时间步生成至多一条动态（每帧最多 4 条，避免高倍速卡顿）
+      if (feeds < 4 && !t.paused) {
+        G.pushStudentFeed();
+        feeds++;
       }
     }
   };
