@@ -1141,7 +1141,7 @@
       (n) => `${n}打着手电筒看小说`,
       (n) => `${n}和室友小声聊着天`,
       (n) => `${n}在阳台上吹风`,
-      (n) => `${n}借着走廊的灯背单词`,
+      (n) => `${n}借着月光默背单词`,
     ],
     physiologicalPos: [
       (n) => `${n}去食堂加了顿餐，吃了碗热面`,
@@ -1393,6 +1393,31 @@
     return G.RULES[0];
   }
 
+  const NIGHT_FEED = [
+    (n) => `${n}已经就寝`,
+    (n) => `${n}翻来覆去睡不着`,
+    (n) => `${n}打着手电筒看小说`,
+    (n) => `${n}和室友小声聊着天`,
+    (n) => `${n}在阳台上吹风`,
+    (n) => `${n}借着月光默背单词`,
+    (n) => `${n}说了句梦话，把室友逗笑了`,
+    (n) => `${n}踢掉了被子，又迷迷糊糊盖好`,
+    (n) => `${n}看着窗外的月亮发呆`,
+    (n) => `${n}数着羊努力入睡`,
+    (n) => `${n}想起家，悄悄红了眼`,
+    (n) => `${n}听着室友的呼噜声叹气`,
+    (n) => `${n}被蚊子吵醒，摸黑拍了好一会儿`,
+    (n) => `${n}起夜喝了杯水`,
+    (n) => `${n}摸黑整理书包`,
+    (n) => `${n}睡前把错题又看了一遍`,
+    (n) => `${n}给家人发了条晚安短信`,
+    (n) => `${n}戴着耳机听歌`,
+    (n) => `${n}被查寝老师提醒早点睡`,
+    (n) => `${n}望着天花板发呆`,
+    (n) => `${n}把闹钟又调早了十分钟`,
+    (n) => `${n}把被子裹紧，慢慢睡去`,
+  ];
+
   const NIGHT_TOILET = [
     (n) => `${n}熄灯后想上厕所，但宿舍规定不允许，只能忍着`,
     (n) => `${n}躺在床上翻来覆去，憋得睡不着`,
@@ -1585,10 +1610,25 @@
     if (!active.length) return;
     const day = g.time.day, minute = g.time.minute;
     const p = G.currentPeriod(day, minute);
-    // 深夜（0 点后至 6 点）不产生任何行为动态
-    if (p.k === "night" && minute < 1350) return;
     let s = active[Math.floor(Math.random() * active.length)];
     const scoreNorm = G.clamp(((s.total || 0) - 300) / 350, 0, 1);
+
+    // 夜间（22:30-6:30）只产生夜间的事情：睡眠、宿舍、憋尿等，绝不出现白天行为。
+    // 按实际时间判断，休息日、停课日、疫期的深夜同样只出夜间内容
+    if (minute < 360 || minute >= 1350) {
+      g.feed = g.feed || [];
+      if (s.needs && s.needs.toilet < 55 && Math.random() < 0.5) {
+        const txt = pick(NIGHT_TOILET)(s.name);
+        s.needs.toilet = G.clamp(s.needs.toilet - 4, 0, 100);
+        s.psych = G.clamp(s.psych - 0.5, 0, 100);
+        g.feed.unshift({ day, minute, name: s.name, text: txt + "（如厕 -4）", type: "health" });
+      } else {
+        const txt = pick(NIGHT_FEED)(s.name);
+        g.feed.unshift({ day, minute, name: s.name, text: txt, type: "none" });
+      }
+      if (g.feed.length > 120) g.feed.length = 120;
+      return;
+    }
 
     // 违规：成绩越好越守规矩，占全部行为的 0~2%
     if (Math.random() < 0.002 + (1 - scoreNorm) * 0.018) {
@@ -1628,20 +1668,6 @@
       if (txt) {
         g.feed = g.feed || [];
         g.feed.unshift({ day, minute, name: s.name, text: txt, type: "none" });
-        if (g.feed.length > 120) g.feed.length = 120;
-        return;
-      }
-    }
-
-    // 夜间（22:30-6:30）极少出现动态；入寝后禁止上厕所，会更多出现憋尿行为
-    if (p.k === "night") {
-      if (Math.random() > 0.12) return;
-      if (s.needs && s.needs.toilet < 55) {
-        const txt = pick(NIGHT_TOILET)(s.name);
-        s.needs.toilet = G.clamp(s.needs.toilet - 4, 0, 100);
-        s.psych = G.clamp(s.psych - 0.5, 0, 100);
-        g.feed = g.feed || [];
-        g.feed.unshift({ day, minute, name: s.name, text: txt + "（如厕 -4）", type: "health" });
         if (g.feed.length > 120) g.feed.length = 120;
         return;
       }
