@@ -1143,61 +1143,38 @@
       (n) => `${n}在阳台上吹风`,
       (n) => `${n}借着走廊的灯背单词`,
     ],
-    physiological: [
+    physiologicalPos: [
       (n) => `${n}去食堂加了顿餐，吃了碗热面`,
       (n) => `${n}课间去接了杯热水`,
-      (n) => `${n}肚子不太舒服，去了趟厕所`,
       (n) => `${n}上课时偷偷吃了颗糖`,
-      (n) => `${n}困得不行，去洗了把脸才缓过来`,
+      (n) => `${n}去洗了把脸，精神了不少`,
       (n) => `${n}在宿舍洗了个澡，清爽了不少`,
       (n) => `${n}换了件厚外套，说天气转凉了`,
       (n) => `${n}体检时量了身高，又长高了一点`,
+      (n) => `${n}趴在桌上眯了一会儿`,
+      (n) => `${n}喝了口凉水，缩了缩脖子`,
+      (n) => `${n}眼睛干涩，闭眼休息了几分钟`,
+      (n) => `${n}去洗手间洗了把脸提神`,
+      (n) => `${n}嗓子有点干，喝了半瓶水`,
+      (n) => `${n}活动了一下久坐发僵的腰`,
+      (n) => `${n}喝了一杯温水，胃舒服了些`,
+      (n, st) => `${n}${st.gender === "女" ? "跑完操出了一身汗，去擦了擦" : "跑完操出了一身汗，去擦了擦"}`,
+    ],
+    physiologicalNeg: [
+      (n) => `${n}肚子不太舒服，去了趟厕所`,
       (n) => `${n}流了鼻血，仰着头止了好一会儿`,
       (n) => `${n}感冒了，一直擤鼻涕`,
-      (n) => `${n}趴在桌上眯了一会儿`,
       (n) => `${n}排队时打了个大大的哈欠`,
-      (n) => `${n}喝了口凉水，缩了缩脖子`,
-      (n) => `${n}去医务室拿了片感冒药`,
-      (n, st) => `${n}${st.gender === "女" ? "生理期不太舒服，趴在桌上休息" : "跑完操出了一身汗，去擦了擦"}`,
       (n) => `${n}揉了揉发酸的肩膀`,
-      (n) => `${n}眼睛干涩，闭眼休息了几分钟`,
       (n) => `${n}胃有点不舒服，喝了点热水`,
       (n) => `${n}中午没吃饱，下午肚子一直响`,
       (n) => `${n}打了个哈欠，揉了揉眼睛`,
-      (n) => `${n}去洗手间洗了把脸提神`,
-      (n) => `${n}嗓子有点干，喝了半瓶水`,
       (n) => `${n}肩膀上贴了块膏药`,
       (n) => `${n}困得揉了揉太阳穴`,
       (n) => `${n}去校医室量了体温`,
-      (n) => `${n}活动了一下久坐发僵的腰`,
       (n) => `${n}去医务室贴了块创可贴`,
-      (n) => `${n}喝了一杯温水，胃舒服了些`,
       (n) => `${n}揉了揉有些酸胀的眼睛`,
-      (n) => `${n}打了个喷嚏，赶紧加了件衣服`,
-      (n) => `${n}去饮水机接了杯温水暖手`,
-      (n) => `${n}揉了揉发酸的眼睛`,
-      (n) => `${n}起身活动了一下僵硬的脖子`,
-      (n) => `${n}去卫生间用冷水洗了洗手`,
-      (n) => `${n}喝了一杯热牛奶暖暖胃`,
-      (n) => `${n}揉了揉久坐发麻的腿`,
-      (n) => `${n}在窗边深呼吸了几口气`,
-      (n) => `${n}把外套披上，还是有些发冷`,
-      (n) => `${n}去饮水机旁接了杯热水`,
-      (n) => `${n}揉着酸痛的太阳穴`,
-      (n) => `${n}起身去走廊透气`,
-      (n) => `${n}觉得有点头晕，坐下歇了会儿`,
-      (n) => `${n}去接了杯热水捂手`,
-      (n) => `${n}揉了揉发酸的肩膀`,
-      (n) => `${n}裹紧了外套，还是觉得冷`,
-      (n) => `${n}活动了一下冻僵的手指`,
-      (n) => `${n}去接了杯热水暖手`,
-      (n) => `${n}揉了揉发胀的太阳穴`,
-      (n) => `${n}站起来活动了一下筋骨`,
-      (n) => `${n}打了个喷嚏，裹紧了外套`,
-      (n) => `${n}喝了一杯温水`,
-      (n) => `${n}揉着有些发酸的眼睛`,
-      (n) => `${n}伸了个懒腰放松筋骨`,
-      (n) => `${n}觉得有点冷，搓了搓手`,
+      (n, st) => `${n}${st.gender === "女" ? "生理期不太舒服，趴在桌上休息" : "肚子有点受凉，蜷在座位上"}`,
     ],
     mentalPos: [
       (n) => `${n}和好朋友分享了一件开心事`,
@@ -1349,11 +1326,11 @@
   };
 
   const FEED_TYPE = {
-    class: "study", break: "life", lunch: "life", evening: "study",
-    morning: "study", holiday: "life", online: "study", night: "life",
+    class: "study", break: "none", lunch: "none", evening: "study",
+    morning: "study", holiday: "none", online: "study", night: "none",
     pe: "life", art: "life", lab: "study", exam: "study",
-    physiological: "health", mentalPos: "mind", mentalNeg: "mind",
-    dorm: "life", library: "study", sport: "life", club: "life", social: "life",
+    physiologicalPos: "health", physiologicalNeg: "health", mentalPos: "mind", mentalNeg: "mind",
+    dorm: "none", library: "study", sport: "none", club: "none", social: "none",
   };
   const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 
@@ -1650,7 +1627,7 @@
       else if (w.type === "hail") txt = `${s.name}躲在屋檐下等冰雹过去`;
       if (txt) {
         g.feed = g.feed || [];
-        g.feed.unshift({ day, minute, name: s.name, text: txt, type: "life" });
+        g.feed.unshift({ day, minute, name: s.name, text: txt, type: "none" });
         if (g.feed.length > 120) g.feed.length = 120;
         return;
       }
@@ -1741,6 +1718,7 @@
       s = sick[Math.floor(Math.random() * sick.length)];
       text = `${s.name}身体不适，去医务室看了看`;
       type = "health";
+      dir = "down";
     } else if (sad.length && rand < 0.22) {
       s = sad[Math.floor(Math.random() * sad.length)];
       text = `${s.name}情绪低落，一个人坐在角落里`;
@@ -1752,9 +1730,11 @@
       else if (s.needs.sleep < 25) { text = `${s.name}困得直打哈欠，眼皮直打架`; type = "health"; }
       else { text = `${s.name}累得不想动弹，靠着墙缓了好一会儿`; type = "health"; }
     } else if (rand < 0.28) {
-      // 日常生理行为
-      text = pick(FEED_TEMPLATES.physiological)(s.name, s);
+      // 日常生理行为：正负两组分开，效果与描述一致
+      const pos = Math.random() < 0.45;
+      text = pick(pos ? FEED_TEMPLATES.physiologicalPos : FEED_TEMPLATES.physiologicalNeg)(s.name, s);
       type = "health";
+      dir = pos ? "up" : "down";
     } else if (rand < 0.46) {
       // 心理活动：压力大或情绪低落时偏向负面
       const neg = s.stress > 55 || s.psych < 45;
@@ -1767,7 +1747,7 @@
       const pool = (G.PERSON_FEED[s.personality] || []);
       if (pool.length && p.k !== "night") {
         text = `${s.name}${pick(pool)}`;
-        type = p.k === "class" || p.k === "evening" ? "study" : "life";
+        type = "none";
       }
     }
 
@@ -1808,47 +1788,52 @@
   G.applyFeedEffect = function (s, type, day, text, dir) {
     if (!s.feedEff || s.feedEff.day !== day) s.feedEff = { day, n: 0 };
     if (s.feedEff.n >= 3) return null;
-    s.feedEff.n++;
     const t = text || "";
-    const negWords = /饿|困|累|疼|不适|感冒|鼻血|没力气|干涩|难受|不舒服|咳嗽|头晕|失眠|睡不着|低落|孤单|哭|焦虑|迷茫|烦|失望|发慌|难过|委屈|后悔|害怕|心酸|被孤立|抹眼泪|发呆|删掉|关掉|躲|提不起|没精神|麻木|厌学|烦躁|心慌|不安|压抑|沉默|叹气|疏远|空洞|发木|心累|懊悔|红了眼|酸|冰冷|烦躁|灰暗/;
     if (type === "study") {
+      s.feedEff.n++;
       const subs = s.subj || G.CORE3;
       const sub = subs[Math.floor(Math.random() * subs.length)];
-      const inc = 0.1;
-      s.sc[sub] = Math.min(G.SUBJECT_FULL[sub], Math.round((s.sc[sub] + inc) * 10) / 10);
-      return { label: `${sub} +0.1` };
+      const neg = /瞌睡|走神|发呆|课外书|传纸条|玩手机|玩了一会儿|被批评|说话|空了一页|画了个|被窗外的鸟|抄作业|抄答案|拖到最后|落在宿舍|没听|紧张|答错|漏/.test(t);
+      const d = neg ? -0.1 : 0.1;
+      s.sc[sub] = Math.max(0, Math.min(G.SUBJECT_FULL[sub], Math.round((s.sc[sub] + d) * 10) / 10));
+      return { label: `${sub} ${d > 0 ? "+" : ""}${d.toFixed(1)}` };
     }
     if (type === "mind") {
-      const up = dir === "up" ? true : dir === "down" ? false : !negWords.test(t);
-      s.psych = G.clamp(s.psych + (up ? 0.6 : -0.6), 0, 100);
-      return { label: `心理 ${up ? "+0.6" : "-0.6"}` };
+      // 心理效果只由正/负分组决定，不再猜测文本
+      if (dir !== "up" && dir !== "down") return null;
+      s.feedEff.n++;
+      s.psych = G.clamp(s.psych + (dir === "up" ? 0.6 : -0.6), 0, 100);
+      return { label: `心理 ${dir === "up" ? "+0.6" : "-0.6"}` };
     }
     if (type === "health") {
-      // 饥饿 / 睡眠不足 / 疲劳 对应扣减需求，而不是增加健康
-      if (/饿/.test(t)) {
+      if (/饿|没吃饱/.test(t)) {
+        s.feedEff.n++;
         if (s.needs) s.needs.food = G.clamp(s.needs.food - 1, 0, 100);
         return { label: "饮食 -1" };
       }
-      if (/困|失眠|睡不着|打哈欠/.test(t)) {
+      if (/困|打哈欠|睡不着|失眠/.test(t)) {
+        s.feedEff.n++;
         if (s.needs) s.needs.sleep = G.clamp(s.needs.sleep - 1, 0, 100);
         return { label: "睡眠 -1" };
       }
-      if (/累|没力气|缓了好一会儿/.test(t)) {
+      if (/累|没力气|肩|腰|酸胀|缓了好一会儿/.test(t)) {
+        s.feedEff.n++;
         if (s.needs) s.needs.rest = G.clamp(s.needs.rest - 1, 0, 100);
         return { label: "休息 -1" };
       }
-      if (negWords.test(t)) {
+      if (dir === "down" || /肚子|胃|感冒|鼻血|创可贴|疼|不舒服|体温|生病|不适/.test(t)) {
+        s.feedEff.n++;
         s.health = G.clamp(s.health - 0.3, 0, 100);
         return { label: "健康 -0.3" };
       }
-      s.health = G.clamp(s.health + 0.3, 0, 100);
-      return { label: "健康 +0.3" };
+      if (dir === "up") {
+        s.feedEff.n++;
+        s.health = G.clamp(s.health + 0.3, 0, 100);
+        return { label: "健康 +0.3" };
+      }
+      return null;
     }
-    if (type === "life") {
-      const up = dir === "up" ? true : dir === "down" ? false : !negWords.test(t);
-      s.psych = G.clamp(s.psych + (up ? 0.3 : -0.3), 0, 100);
-      return { label: `心理 ${up ? "+0.3" : "-0.3"}` };
-    }
+    // 展示类行为（生活、性格、夜间的普通动态等）不附加数值效果
     return null;
   };
 
