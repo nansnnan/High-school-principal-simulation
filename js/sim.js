@@ -1167,7 +1167,7 @@
       (n) => `${n}排队时打了个大大的哈欠`,
       (n) => `${n}揉了揉发酸的肩膀`,
       (n) => `${n}胃有点不舒服，喝了点热水`,
-      (n) => `${n}中午没吃饱，下午肚子一直响`,
+      (n) => `${n}中午没吃饱，肚子一直响`,
       (n) => `${n}打了个哈欠，揉了揉眼睛`,
       (n) => `${n}肩膀上贴了块膏药`,
       (n) => `${n}困得揉了揉太阳穴`,
@@ -1434,6 +1434,21 @@
     (n) => `${n}把想上厕所的念头写进日记里`,
     (n) => `${n}翻出半瓶水又放了回去，怕更想上厕所`,
     (n) => `${n}迷迷糊糊睡去，梦里都在找厕所`,
+    (n) => `${n}熄灯后想去厕所，只能数着时间熬`,
+    (n) => `${n}在床上翻来覆去，越想越急`,
+    (n) => `${n}听见水声更想上厕所，赶紧捂住耳朵`,
+    (n) => `${n}憋得蜷成一团，不敢翻身`,
+    (n) => `${n}悄悄问室友能不能陪他去厕所`,
+    (n) => `${n}盯着宿舍门，盼着宿管走开`,
+    (n) => `${n}把腿夹紧，默默计算离起床还有多久`,
+    (n) => `${n}想去厕所又怕被发现，犹豫了很久`,
+    (n) => `${n}憋得睡不着，只能一遍遍看时间`,
+    (n) => `${n}把水杯推到一边，免得更想上厕所`,
+    (n) => `${n}悄悄坐起来又躺下，反复好几次`,
+    (n) => `${n}憋得后背冒汗，把被子掀开一角`,
+    (n) => `${n}听见走廊有脚步声，以为能去厕所`,
+    (n) => `${n}想上厕所又怕吵醒室友`,
+    (n) => `${n}在心里默默数秒，盼着天亮`,
   ];
   const CLASS_TOILET = [
     (n, ok) => ok ? `${n}举手想去厕所，老师点头同意了` : `${n}举手想去厕所，被严厉的老师拒绝了`,
@@ -1451,6 +1466,21 @@
     (n, ok) => ok ? `${n}去厕所时还顺便接了杯水` : `${n}被拒绝后一整节课都心神不宁`,
     (n, ok) => ok ? `${n}得到了同桌的掩护，顺利去了厕所` : `${n}想偷偷溜出去，被老师叫住了`,
     (n, ok) => ok ? `${n}经老师同意后去了厕所` : `${n}憋得直冒冷汗，快撑不住了`,
+    (n, ok) => ok ? `${n}举手获准，快步去了厕所` : `${n}举手被老师摇头拒绝`,
+    (n, ok) => ok ? `${n}老师点头示意他快去` : `${n}老师说等下课再去`,
+    (n, ok) => ok ? `${n}说明情况后获准离开` : `${n}被要求再忍一忍`,
+    (n, ok) => ok ? `${n}同桌帮忙打掩护，溜去了厕所` : `${n}举手被老师无视了`,
+    (n, ok) => ok ? `${n}老师同意后赶紧跑去` : `${n}被批评上课不专心`,
+    (n, ok) => ok ? `${n}趁小组讨论时去了趟厕所` : `${n}只能夹紧腿硬撑`,
+    (n, ok) => ok ? `${n}得到允许后轻快跑开` : `${n}被要求憋到下课`,
+    (n, ok) => ok ? `${n}举手后老师示意快去快回` : `${n}被同学嘲笑事多`,
+    (n, ok) => ok ? `${n}请假去了趟厕所` : `${n}再次举手又被拒绝`,
+    (n, ok) => ok ? `${n}老师批准并让他慢点` : `${n}憋得额头冒汗`,
+    (n, ok) => ok ? `${n}获准后一路小跑` : `${n}被要求坐好别乱动`,
+    (n, ok) => ok ? `${n}向老师说明后获准` : `${n}老师没理会他的请求`,
+    (n, ok) => ok ? `${n}老师笑着让他快去` : `${n}只能靠换姿势缓解`,
+    (n, ok) => ok ? `${n}和同学一起请假去厕所` : `${n}被拒绝后一节课心神不宁`,
+    (n, ok) => ok ? `${n}得到允许后匆匆离开` : `${n}憋得直冒冷汗`,
   ];
 
   const SHAME_TEMPLATES = [
@@ -1602,6 +1632,21 @@
     (n) => `${n}被同学发现裤子湿了，红着脸请假回宿舍`,
     (n) => `${n}憋了一上午，终于在讲台边没忍住`,
     (n) => `${n}课间没来得及，上课铃响时尴尬地站在门口`,
+    (n) => `${n}憋了太久，起身时裤子已经湿了`,
+    (n) => `${n}在座位上实在忍不住，只能趴着装睡`,
+    (n) => `${n}冲向厕所的路上没撑住`,
+    (n) => `${n}被同桌发现椅子上的水渍`,
+    (n) => `${n}课堂上突然失控，全班都闻到了`,
+    (n) => `${n}课间想去厕所，刚起身就来不及了`,
+    (n) => `${n}在宿舍楼梯口没忍住`,
+    (n) => `${n}憋到体育课解散，跑向厕所时失禁`,
+    (n) => `${n}晚自习时没忍住，悄悄换了座位`,
+    (n) => `${n}在厕所门口排队太久，最后没撑住`,
+    (n) => `${n}老师拖堂，他在座位上失禁了`,
+    (n) => `${n}被拒绝后回到座位，没一会儿就憋不住了`,
+    (n) => `${n}半夜憋醒跑去厕所，半路没忍住`,
+    (n) => `${n}在走廊被同学撞了一下，彻底没憋住`,
+    (n) => `${n}憋了一整天，放学时在门口失控`,
   ];
 
   G.pushStudentFeed = function () {
@@ -1612,6 +1657,34 @@
     const p = G.currentPeriod(day, minute);
     let s = active[Math.floor(Math.random() * active.length)];
     const scoreNorm = G.clamp(((s.total || 0) - 300) / 350, 0, 1);
+    const nowMin = day * 1440 + minute;
+    const isNight = minute < 360 || minute >= 1350;
+
+    // 厕所强相关：憋尿、被拒持续时间越长越容易出糗，满 8 小时必定出糗
+    const waiting = active.filter((x) => x.toiletSince != null && x.status === "在读");
+    if (waiting.length) {
+      let longest = waiting[0];
+      for (const x of waiting) if (x.toiletSince < longest.toiletSince) longest = x;
+      const elapsed = nowMin - longest.toiletSince;
+      const must = elapsed >= 480;
+      const p = Math.min(0.08, 0.004 + (elapsed / 480) * 0.06);
+      if (must || Math.random() < p) {
+        const pool = SHAME_TEMPLATES.slice(-30);
+        let msg = pick(pool)(longest.name);
+        for (let i = 0; i < 8; i++) {
+          if (!isNight || !/课堂|教室|升旗|体育课|考试|课间|老师|食堂|排队|同桌/.test(msg)) break;
+          msg = pick(pool)(longest.name);
+        }
+        longest.psych = G.clamp(longest.psych - 18, 0, 100);
+        longest.notes.push({ y: G.dateFromDay(day).y, m: G.dateFromDay(day).m, t: msg + "（出糗）" });
+        longest.needs.toilet = 0;
+        longest.toiletSince = null;
+        g.feed = g.feed || [];
+        g.feed.unshift({ day, minute, name: longest.name, text: msg, type: "shame" });
+        if (g.feed.length > 120) g.feed.length = 120;
+        return;
+      }
+    }
 
     // 夜间（22:30-6:30）只产生夜间的事情：睡眠、宿舍、憋尿等，绝不出现白天行为。
     // 按实际时间判断，休息日、停课日、疫期的深夜同样只出夜间内容
@@ -1621,6 +1694,8 @@
         const txt = pick(NIGHT_TOILET)(s.name);
         s.needs.toilet = G.clamp(s.needs.toilet - 4, 0, 100);
         s.psych = G.clamp(s.psych - 0.5, 0, 100);
+        const nowMin = day * 1440 + minute;
+        if (s.toiletSince == null) s.toiletSince = nowMin;
         g.feed.unshift({ day, minute, name: s.name, text: txt + "（如厕 -4）", type: "health" });
       } else {
         const txt = pick(NIGHT_FEED)(s.name);
@@ -1684,7 +1759,7 @@
       const allowed = lenient || (!strict && Math.random() < 0.5);
       if (!allowed && s.needs.toilet < 20 && Math.random() < 0.35) {
         // 从厕所类出糗中选取
-        const toiletShame = SHAME_TEMPLATES.slice(-15);
+        const toiletShame = SHAME_TEMPLATES.slice(-30);
         const msg = pick(toiletShame)(s.name);
         s.psych = G.clamp(s.psych - 18, 0, 100);
         s.notes.push({ y: G.dateFromDay(day).y, m: G.dateFromDay(day).m, t: msg + "（出糗）" });
@@ -1700,6 +1775,8 @@
         g.feed = g.feed || [];
         g.feed.unshift({ day, minute, name: s.name, text: txt + "（如厕 +25）", type: "health" });
       } else {
+        const nowMin = day * 1440 + minute;
+        if (s.toiletSince == null) s.toiletSince = nowMin;
         s.needs.toilet = G.clamp(s.needs.toilet - 3, 0, 100);
         s.psych = G.clamp(s.psych - 0.8, 0, 100);
         g.feed = g.feed || [];
@@ -1803,6 +1880,11 @@
       }
     }
 
+    // 严格时间判定：文本中的时段词必须与当前时间一致
+    const timeWord = (m) => m < 300 ? "深夜" : m < 480 ? "早上" : m < 690 ? "上午" : m < 780 ? "中午" : m < 1050 ? "下午" : m < 1140 ? "傍晚" : m < 1350 ? "晚上" : "深夜";
+    if (/早上|上午|中午|下午|傍晚|晚上|深夜|凌晨|夜里/.test(text)) {
+      text = text.replace(/早上|上午|中午|下午|傍晚|晚上|深夜|凌晨|夜里/g, timeWord(minute));
+    }
     const eff = G.applyFeedEffect(s, type, day, text, dir);
     if (eff) text += `（${eff.label}）`;
     g.feed = g.feed || [];
@@ -1873,10 +1955,11 @@
     t.acc -= whole;
     let guard = 0;
     let feeds = 0;
+    let feedAcc = G._feedAcc || 0;
     while (whole > 0 && guard < 4000) {
       guard++;
-      // 以 15 分钟为步长推进，保证行为消息的时间与所处时段一致
-      const step = Math.min(15, whole);
+      // 以 10 分钟为步长推进，保证行为消息的时间与所处时段一致
+      const step = Math.min(10, whole);
       whole -= step;
       const remain = DAY_MIN - t.minute;
       if (step >= remain) {
@@ -1890,12 +1973,28 @@
       } else {
         t.minute += step;
       }
-      // 每个时间步生成至多一条动态（每帧最多 4 条，避免高倍速卡顿）
-      if (feeds < 4 && !t.paused) {
-        G.pushStudentFeed();
-        feeds++;
+      // 白天每 10 分钟一条；夜间（22:30-6:30）每 60~100 分钟一条
+      const isNight = t.minute < 360 || t.minute >= 1350;
+      if (isNight) {
+        if (G._nightTh == null) G._nightTh = 60 + Math.random() * 40;
+        feedAcc += step;
+        if (feedAcc >= G._nightTh && feeds < 1 && !t.paused) {
+          G.pushStudentFeed();
+          feeds++;
+          feedAcc = 0;
+          G._nightTh = 60 + Math.random() * 40;
+        }
+      } else {
+        G._nightTh = null;
+        feedAcc += step;
+        if (feedAcc >= 10 && feeds < 4 && !t.paused) {
+          G.pushStudentFeed();
+          feeds++;
+          feedAcc -= 10;
+        }
       }
     }
+    G._feedAcc = feedAcc;
   };
 
   G.onGameEnd = function () {

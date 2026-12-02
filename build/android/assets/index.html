@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>高中校长模拟器</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app" class="hidden">
+  <header id="topbar">
+    <div class="tb-left">
+      <button id="btn-menu" class="icon-btn" title="菜单">菜单</button>
+      <div class="brand">
+        <span id="school-name">学校</span>
+        <span id="school-sub" class="sub"></span>
+      </div>
+    </div>
+    <div class="tb-clock">
+      <div id="clock-date" class="date">—</div>
+      <div id="clock-time" class="time">—</div>
+    </div>
+    <div class="tb-right">
+      <div class="tb-stat" title="资金"><span class="k">资金</span><span id="stat-money">—</span></div>
+      <div class="tb-stat" title="声誉"><span class="k">声誉</span><span id="stat-rep">—</span></div>
+      <div class="speed-ctrl">
+        <button id="btn-pause" class="icon-btn" title="暂停/继续">暂停</button>
+        <button id="btn-slow" class="icon-btn" title="减速">−</button>
+        <span id="speed-label">1x</span>
+        <button id="btn-fast" class="icon-btn" title="加速">＋</button>
+      </div>
+    </div>
+  </header>
+  <div id="layout">
+    <nav id="sidebar"></nav>
+    <main id="view"></main>
+  </div>
+</div>
+<div id="loading" class="loading">正在加载数据…</div>
+<div id="modal-root"></div>
+<div id="toast-root"></div>
+<div id="music-float"></div>
+<div id="ach-toast-root"></div>
+<script src="data/geo.js"></script>
+<script src="data/scores.js"></script>
+<script src="data/calendar.js"></script>
+<script src="js/util.js"></script>
+<script src="js/data.js"></script>
+<script src="js/weather.js"></script>
+<script src="js/icons.js"></script>
+<script src="js/achievements.js"></script>
+<script src="js/state.js"></script>
+<script src="js/students.js"></script>
+<script src="js/staff.js"></script>
+<script src="js/college.js"></script>
+<script src="js/sim.js"></script>
+<script src="js/campus.js"></script>
+<script src="js/events.js"></script>
+<script src="js/map.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/page-core.js"></script>
+<script src="js/page-staff.js"></script>
+<script src="js/page-academic.js"></script>
+<script src="js/page-campus.js"></script>
+<script src="js/page-weather.js"></script>
+<script src="js/page-campus-view.js"></script>
+<script src="js/page-admin.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
